@@ -61,7 +61,12 @@ function kpiTable(d: AnalyticsData, widgets: WidgetId[], ns: NorthStarCtx | null
     kpi_d7: [pct(r?.d7), null],
     kpi_d30: [pct(r?.d30), null],
   };
-  const rows = widgets.filter((w) => w in map).map((w) => [WIDGETS[w], ...map[w]!]);
+  const rows = widgets.flatMap((w) => {
+    if (!(w in map)) return [];
+    const row = [WIDGETS[w], ...map[w]!];
+    // o card de tempo ativo traz também a duração de relógio da sessão (critério dos BIs)
+    return w === "kpi_session_time" ? [row, ["Duração média da sessão", fmtDuration(k.sessionSpan.value), delta(k.sessionSpan)]] : [row];
+  });
   return rows.length ? { title: "Indicadores", columns: ["Indicador", "Valor", "Variação vs. período anterior"], rows } : null;
 }
 
@@ -102,8 +107,8 @@ export function analyticsTables(d: AnalyticsData, widgets: WidgetId[], ns: North
           const mau = new Map((d.mau ?? []).map((x) => [x.d, x.mau]));
           return {
             title: "Uso por dia",
-            columns: ["Data", "Usuários ativos", "MAU", "Sessões", "Telas vistas", "Tempo médio por sessão"],
-            rows: (d.daily?.cur ?? []).map((x) => [fmtBucket(x.d), x.users, mau.get(x.d) ?? null, x.sessions, x.pv, fmtDuration(x.ms)]),
+            columns: ["Data", "Usuários ativos", "MAU", "Sessões", "Telas vistas", "Tempo ativo médio por sessão", "Duração média da sessão"],
+            rows: (d.daily?.cur ?? []).map((x) => [fmtBucket(x.d), x.users, mau.get(x.d) ?? null, x.sessions, x.pv, fmtDuration(x.ms), fmtDuration(x.span)]),
           };
         });
         break;

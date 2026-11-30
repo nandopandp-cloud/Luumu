@@ -139,6 +139,8 @@ export function kpis(d: AnalyticsData) {
     dau: { value: Math.round(dau), delta: dauPrev ? pc(dau, dauPrev) : null, series: cur.map((x) => x.users) } as Kpi,
     mau: { value: t?.mau ?? null, delta: t ? pc(t.mau, t.mau_prev) : null, series: (d.mau ?? []).map((x) => x.mau) } as Kpi,
     sessionTime: { value: t?.ms ?? null, delta: t ? pc(t.ms, t.ms_prev) : null, series: cur.map((x) => x.ms) } as Kpi,
+    /** duração de relógio da sessão (início → último sinal de atividade, com pausas) */
+    sessionSpan: { value: t?.span ?? null, delta: t ? pc(t.span, t.span_prev) : null, series: cur.map((x) => x.span) } as Kpi,
     sessionsPerUser: {
       value: ratio(t?.sessions, t?.users),
       delta: t && t.users_prev ? pc(t.sessions / Math.max(1, t.users), t.sessions_prev / t.users_prev) : null,

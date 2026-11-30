@@ -3,7 +3,7 @@
   (sdk/luumu.ts) só o baixa quando o /config diz que o projeto ativou o Analytics.
 
   Registra, por carregamento de página, as telas visitadas (rota normalizada), o tempo ATIVO
-  em cada uma (aba visível + interação nos últimos 30s) e os eventos que aconteceram nela.
+  em cada uma (aba visível + interação nos últimos 2 min) e os eventos que aconteceram nela.
   Envia tudo num único sendBeacon ao sair (aba oculta, fechamento) — um request por
   carregamento, não por tela nem por evento.
 
@@ -96,7 +96,12 @@ interface Session {
 }
 
 const SESSION_KEY = "luumu_an_session";
-const IDLE_MS = 30_000;
+/*
+  Sem interação há mais que isso = parado (o tempo ativo para de contar). Era 30s, curto para
+  estudante lendo um enunciado ou pensando numa questão sem tocar na tela; 2 min ainda corta quem
+  deixou a aba aberta e saiu.
+*/
+const IDLE_MS = 120_000;
 /*
   Continuação abaixo disso (só tempo, sem tela nova nem evento) não sai na aba oculta: cada troca
   de aba virava um POST /collect (uma invocação) para somar 1–2s a uma tela já gravada. O tempo
@@ -333,7 +338,7 @@ const collector: AnalyticsCollector = {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") touchSession();
     });
-    // tempo ATIVO: aba visível e alguém interagiu nos últimos 30s
+    // tempo ATIVO: aba visível e alguém interagiu nos últimos IDLE_MS (2 min)
     setInterval(() => {
       const now = Date.now();
       if (document.hidden || now - lastInput > IDLE_MS) return;

@@ -6,6 +6,7 @@ import {
   AreaChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Line,
   LineChart,
   Pie,
@@ -217,12 +218,16 @@ function Td({ children, className }: { children: React.ReactNode; className?: st
 
 /* ---------- KPIs ---------- */
 
+const SESSION_TIME_HINT =
+  "Tempo ativo: só conta enquanto a aba está visível e houve clique, toque, tecla, rolagem ou movimento do mouse nos últimos 2 minutos. " +
+  "Duração da sessão: tempo de relógio do início da sessão ao último sinal de atividade, com pausas e aba em segundo plano (critério de BIs que medem do primeiro ao último evento).";
+
 const KPI_META: Partial<Record<WidgetId, { icon: LucideIcon; tone: Tone; hint: string }>> = {
   kpi_dau: { icon: Activity, tone: "roxo", hint: "Média de usuários únicos por dia no período." },
   kpi_mau: { icon: Users, tone: "roxo", hint: "Usuários únicos nos 30 dias que terminam no fim do período." },
   kpi_wau: { icon: CalendarDays, tone: "roxo", hint: "Média de usuários únicos em 7 dias corridos no período." },
   kpi_new_users: { icon: UserPlus, tone: "roxo", hint: "Usuários vistos pela primeira vez no período." },
-  kpi_session_time: { icon: Clock, tone: "laranja", hint: "Tempo ATIVO médio por sessão (aba visível e com interação)." },
+  kpi_session_time: { icon: Clock, tone: "laranja", hint: SESSION_TIME_HINT },
   kpi_sessions_per_user: { icon: Repeat, tone: "azul", hint: "Sessões no período ÷ usuários ativos." },
   kpi_stickiness: { icon: Heart, tone: "roxo", hint: "WAU médio ÷ MAU: quanto do público mensal volta toda semana." },
   kpi_north_star: { icon: Target, tone: "verde", hint: "CSAT, Aderência e Tempo de uso, cada um ÷ a meta, ponderados (30/40/30). 100% = as três na meta." },
@@ -392,7 +397,7 @@ export function Widget({ id, ctx }: { id: WidgetId; ctx: WidgetCtx }) {
     case "kpi_mau":
       return <KpiCard id={id} k={K.mau} fmt={fmtInt} ctx={ctx} />;
     case "kpi_session_time":
-      return <KpiCard id={id} k={K.sessionTime} fmt={formatDuration} ctx={ctx} />;
+      return <KpiCard id={id} k={K.sessionTime} fmt={formatDuration} ctx={ctx} detail={K.sessionSpan.value == null ? undefined : `Duração da sessão: ${formatDuration(K.sessionSpan.value)}`} />;
     case "kpi_sessions_per_user":
       return <KpiCard id={id} k={K.sessionsPerUser} fmt={fmtDec} ctx={ctx} />;
     case "kpi_pages_per_session":
@@ -430,7 +435,7 @@ export function Widget({ id, ctx }: { id: WidgetId; ctx: WidgetCtx }) {
     case "devices":
       return <DevicesDonut ctx={ctx} />;
     case "session_time":
-      return <SessionTime ctx={ctx} k={K.sessionTime} />;
+      return <SessionTime ctx={ctx} k={K.sessionTime} span={K.sessionSpan} />;
     case "retention":
       return <RetentionTable ctx={ctx} />;
     case "retention_curve":
@@ -706,37 +711,48 @@ function DevicesDonut({ ctx }: { ctx: WidgetCtx }) {
   );
 }
 
-function SessionTime({ ctx, k }: { ctx: WidgetCtx; k: Kpi }) {
-  const rows = (ctx.data.daily?.cur ?? []).map((x) => ({ d: x.d, min: x.ms / 60000 }));
+function SessionTime({ ctx, k, span }: { ctx: WidgetCtx; k: Kpi; span: Kpi }) {
+  const rows = (ctx.data.daily?.cur ?? []).map((x) => ({ d: x.d, min: x.ms / 60000, span: x.span / 60000 }));
   const delta = k.delta;
   return (
-    <Panel title="Tempo médio de sessão por usuário">
-      <div className="flex items-end gap-3">
-        <span className="font-display text-[30px] font-extrabold leading-none text-accent">{k.value == null ? "–" : formatDuration(k.value)}</span>
-        {delta && (
-          <span className={cn("mb-1 text-sm font-bold", delta.value >= 0 ? "text-sucesso" : "text-erro")}>
-            {delta.value >= 0 ? "↑" : "↓"} {Math.abs(delta.value).toLocaleString("pt-BR")}%
+    <Panel title="Tempo médio de sessão" subtitle="Tempo ativo (com interação) e duração da sessão (de relógio, com pausas).">
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-1">
+        <div className="flex items-end gap-2" title={SESSION_TIME_HINT}>
+          <span className="font-display text-[30px] font-extrabold leading-none text-accent">{k.value == null ? "–" : formatDuration(k.value)}</span>
+          {delta && (
+            <span className={cn("mb-1 text-sm font-bold", delta.value >= 0 ? "text-sucesso" : "text-erro")}>
+              {delta.value >= 0 ? "↑" : "↓"} {Math.abs(delta.value).toLocaleString("pt-BR")}%
+            </span>
+          )}
+        </div>
+        {span.value != null && (
+          <span className="mb-0.5 text-sm text-fg-soft" title={SESSION_TIME_HINT}>
+            Duração da sessão: <b className="tabular-nums text-fg">{formatDuration(span.value)}</b>
           </span>
         )}
       </div>
-      <span className="text-xs text-fg-mut">{delta ? "vs. período anterior" : " "}</span>
+      <span className="text-xs text-fg-mut">{delta ? "tempo ativo vs. período anterior" : " "}</span>
       {rows.length < 2 ? (
         <Empty text="Poucos dados neste período." />
       ) : (
-        <ResponsiveContainer width="100%" height={150}>
-          <AreaChart data={rows} margin={{ top: 10, right: 20, left: -6, bottom: 0 }}>
-            <defs>
-              <linearGradient id="an-st" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <XAxis dataKey="d" tickFormatter={shortDay} tick={axis} axisLine={false} tickLine={false} minTickGap={30} />
-            <YAxis tick={axis} axisLine={false} tickLine={false} width={40} tickFormatter={(v) => `${Math.round(v)}m`} />
-            <Tooltip content={<ChartTip fmt={(v) => formatDuration(v * 60000)} />} />
-            <Area type="monotone" name="Tempo médio" dataKey="min" stroke="#7C3AED" strokeWidth={2.5} fill="url(#an-st)" dot={{ r: 2.5, fill: "#7C3AED", strokeWidth: 0 }} />
-          </AreaChart>
-        </ResponsiveContainer>
+        <>
+          <ResponsiveContainer width="100%" height={150}>
+            <ComposedChart data={rows} margin={{ top: 10, right: 20, left: -6, bottom: 0 }}>
+              <defs>
+                <linearGradient id="an-st" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.25} />
+                  <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="d" tickFormatter={shortDay} tick={axis} axisLine={false} tickLine={false} minTickGap={30} />
+              <YAxis tick={axis} axisLine={false} tickLine={false} width={40} tickFormatter={(v) => `${Math.round(v)}m`} />
+              <Tooltip content={<ChartTip fmt={(v) => formatDuration(v * 60000)} />} />
+              <Area type="monotone" name="Tempo ativo" dataKey="min" stroke="#7C3AED" strokeWidth={2.5} fill="url(#an-st)" dot={{ r: 2.5, fill: "#7C3AED", strokeWidth: 0 }} />
+              <Line type="monotone" name="Duração da sessão" dataKey="span" stroke="#F59E0B" strokeWidth={2} strokeDasharray="5 4" dot={false} />
+            </ComposedChart>
+          </ResponsiveContainer>
+          <Legend items={[{ label: "Tempo ativo", color: "#7C3AED" }, { label: "Duração da sessão", color: "#F59E0B" }]} />
+        </>
       )}
     </Panel>
   );

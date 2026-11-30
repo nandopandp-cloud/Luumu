@@ -33,8 +33,8 @@ test("PDF de tabelas: só as páginas que o conteúdo ocupa", async () => {
 });
 
 const data: AnalyticsData = {
-  daily: { cur: [{ d: "2026-10-05", users: 10, sessions: 12, ms: 125_000, pv: 40 }], prev: [{ d: "2026-10-04", users: 8, sessions: 9, ms: 60_000, pv: 30 }] },
-  totals: { users: 10, users_prev: 8, sessions: 12, sessions_prev: 9, pv: 40, pv_prev: 30, ms: 125_000, ms_prev: 60_000, mau: 50, mau_prev: 40, identified: 7 } as never,
+  daily: { cur: [{ d: "2026-10-05", users: 10, sessions: 12, ms: 125_000, span: 400_000, pv: 40 }], prev: [{ d: "2026-10-04", users: 8, sessions: 9, ms: 60_000, span: 200_000, pv: 30 }] },
+  totals: { users: 10, users_prev: 8, sessions: 12, sessions_prev: 9, pv: 40, pv_prev: 30, ms: 125_000, ms_prev: 60_000, span: 400_000, span_prev: 200_000, mau: 50, mau_prev: 40, identified: 7 } as never,
   pages: [{ host: "squad.jovensgenios.com", path: "inicio", pv: 30, users: 9, ms: 61_000 }],
   devices: [{ device: "mobile", users: 4, sessions: 5, ms: 30_000 }],
   frequency: { daily: 1, weekly: 2, monthly: 0, sporadic: 7 },
@@ -45,6 +45,9 @@ test("tabelas do Analytics: KPIs + uma tabela por consulta, sem repetir", () => 
   assert.deepEqual(t.map((x) => x.title), ["Indicadores", "Uso por dia", "Páginas mais acessadas", "Dispositivos", "Frequência de uso"]);
   assert.deepEqual(t[0].rows[0].slice(1), [10, "+25%"]); // DAU 10 vs 8
   assert.equal(t[0].rows[2][1], "2m 05s");
+  // tempo ativo vem acompanhado da duração de relógio da sessão
+  assert.deepEqual(t[0].rows[3], ["Duração média da sessão", "6m 40s", "+100%"]);
+  assert.deepEqual(t[1].rows[0].slice(-2), ["2m 05s", "6m 40s"]);
   assert.deepEqual(t[2].rows[0], ["squad.jovensgenios.com", "/inicio", 30, 9, "1m 01s"]);
   assert.equal(t[3].rows[0][0], "Celular");
   assert.deepEqual(t[4].rows.map((r) => r[0]), ["Diário", "Semanal", "Mensal", "Esporádico"]);

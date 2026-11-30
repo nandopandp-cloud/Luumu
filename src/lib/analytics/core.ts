@@ -275,7 +275,7 @@ export const WIDGETS = {
   kpi_mau: "Usuários ativos mensais (MAU)",
   kpi_wau: "Usuários ativos semanais (WAU)",
   kpi_new_users: "Novos usuários",
-  kpi_session_time: "Tempo médio de uso",
+  kpi_session_time: "Tempo ativo médio",
   kpi_sessions_per_user: "Sessões por usuário",
   kpi_stickiness: "Aderência (WAU/MAU)",
   kpi_north_star: "North Star",

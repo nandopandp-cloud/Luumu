@@ -406,16 +406,29 @@ export async function listAnalyticsEvents(projectId: string): Promise<string[]> 
 
 /* ---- datasets ---- */
 
+/*
+  Duas medidas de tempo por sessão:
+   - duration_ms: tempo ATIVO (aba visível e com interação recente; ver o coletor do SDK);
+   - SPAN_MS: duração de relógio, do início da sessão ao último sinal de atividade, com pausas e
+     aba em segundo plano. É o critério de BIs que medem "primeiro ao último evento da sessão".
+  Sessão de relógio acima de 24h é dado quebrado (no PreparaSP, em nov/2026: dias de relógio com
+  poucos minutos ativos) e fica FORA da média (null): travar em 24h ainda somava ~2 min a ela.
+  Negativos são diferença de relógio do navegador (~1s) e viram 0.
+*/
+const SPAN_MS = sql`case when s.last_seen_at - s.started_at <= interval '24 hours'
+                    then greatest(extract(epoch from s.last_seen_at - s.started_at) * 1000, 0) end`;
+
 async function dailySessions(s: AnalyticsScope, p: AnalyticsScope) {
-  const r = rows<{ d: string; users: number; sessions: number; ms: number; pv: number }>(
+  const r = rows<{ d: string; users: number; sessions: number; ms: number; span: number; pv: number }>(
     await db.execute(sql`
       select ${bucket(s, sql`s.started_at`)} d, count(distinct s.anon_id)::int users, count(*)::int sessions,
-             coalesce(avg(s.duration_ms), 0)::int ms, coalesce(sum(s.pageviews), 0)::int pv
+             coalesce(avg(s.duration_ms), 0)::int ms, coalesce(avg(${SPAN_MS}), 0)::int span, coalesce(sum(s.pageviews), 0)::int pv
         from analytics_sessions s where ${sf(s, p.from, s.to)} group by 1 order by 1`)
   );
   const curFrom = s.from.getTime();
   const split = (x: { d: string }) => bucketTime(x.d) >= curFrom;
-  return { cur: r.filter(split).map((x) => ({ ...x, users: n(x.users), sessions: n(x.sessions), ms: n(x.ms), pv: n(x.pv) })), prev: r.filter((x) => !split(x)).map((x) => ({ ...x, users: n(x.users), sessions: n(x.sessions), ms: n(x.ms), pv: n(x.pv) })) };
+  const num = (x: (typeof r)[number]) => ({ ...x, users: n(x.users), sessions: n(x.sessions), ms: n(x.ms), span: n(x.span), pv: n(x.pv) });
+  return { cur: r.filter(split).map(num), prev: r.filter((x) => !split(x)).map(num) };
 }
 
 async function totals(s: AnalyticsScope, p: AnalyticsScope) {
@@ -427,6 +440,8 @@ async function totals(s: AnalyticsScope, p: AnalyticsScope) {
              count(*) filter (where s.started_at < ${iso(s.from)}::timestamptz)::int sessions_prev,
              coalesce(avg(s.duration_ms) filter (where s.started_at >= ${iso(s.from)}::timestamptz), 0)::int ms,
              coalesce(avg(s.duration_ms) filter (where s.started_at < ${iso(s.from)}::timestamptz), 0)::int ms_prev,
+             coalesce(avg(${SPAN_MS}) filter (where s.started_at >= ${iso(s.from)}::timestamptz), 0)::int span,
+             coalesce(avg(${SPAN_MS}) filter (where s.started_at < ${iso(s.from)}::timestamptz), 0)::int span_prev,
              coalesce(sum(s.pageviews) filter (where s.started_at >= ${iso(s.from)}::timestamptz), 0)::int pv,
              coalesce(sum(s.pageviews) filter (where s.started_at < ${iso(s.from)}::timestamptz), 0)::int pv_prev,
              count(distinct s.anon_id) filter (where s.user_id is not null and s.started_at >= ${iso(s.from)}::timestamptz)::int identified
@@ -441,7 +456,7 @@ async function totals(s: AnalyticsScope, p: AnalyticsScope) {
         from analytics_sessions s where ${sf(s, new Date(p.to.getTime() - d30), s.to)}`)
   );
   const o = Object.fromEntries(Object.entries({ ...r, ...m }).map(([k, v]) => [k, n(v)]));
-  return o as Record<"users" | "users_prev" | "sessions" | "sessions_prev" | "ms" | "ms_prev" | "pv" | "pv_prev" | "identified" | "mau" | "mau_prev", number>;
+  return o as Record<"users" | "users_prev" | "sessions" | "sessions_prev" | "ms" | "ms_prev" | "span" | "span_prev" | "pv" | "pv_prev" | "identified" | "mau" | "mau_prev", number>;
 }
 
 /*
