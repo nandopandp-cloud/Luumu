@@ -68,6 +68,11 @@ interface Spec {
 
 /** Regra do CSAT do período (lib/analytics/north-star.ts → periodCsat): pesquisas semanais mais recentes. */
 const CSAT_RULE = "weekly-latest";
+/**
+  Formato dos resultados de sessão: v2 trouxe `span` (duração de relógio da sessão) em totals e
+  daily. A marca na chave impede que um resultado guardado antes (sem `span`) seja mostrado.
+*/
+const SESSION_SHAPE: Partial<Record<Dataset, number>> = { totals: 2, daily: 2 };
 
 const SETTINGS_USED: Partial<Record<Dataset, (keyof AnalyticsSettings)[]>> = {
   configured: ["northStarEvent", "activationEvent", "taskStartEvent", "taskDoneEvent"],
@@ -89,7 +94,7 @@ function specOf(k: Id, p: PeriodScope, st: AnalyticsSettings, extra?: unknown): 
     day: p.period === "today" ? brDay(new Date()) : custom ? "br" : undefined,
     // CSAT: a regra entra na chave (resultado de uma regra antiga não é reaproveitado);
     // lista de usuários: `person` = agrupada por pessoa (a lista antiga, por navegador, não vale)
-    extra: k === "usersList" ? { ...(extra as object | undefined), person: 1 } : k === "csat" ? { rule: CSAT_RULE } : used ? Object.fromEntries(used.map((x) => [x, st[x]])) : undefined,
+    extra: k === "usersList" ? { ...(extra as object | undefined), person: 1 } : k === "csat" ? { rule: CSAT_RULE } : SESSION_SHAPE[k] ? { shape: SESSION_SHAPE[k] } : used ? Object.fromEntries(used.map((x) => [x, st[x]])) : undefined,
   };
 }
 
