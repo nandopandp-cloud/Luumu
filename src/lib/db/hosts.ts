@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "./client";
 import { projectHosts } from "@/lib/db/schema";
 import { projectHostId } from "./ids";
-import { normalizeHost } from "@/lib/platform/hosts";
+import { isPreviewHost, normalizeHost } from "@/lib/platform/hosts";
 
 export { normalizeHost };
 
@@ -50,7 +50,8 @@ const rejectedHosts = new Map<string, number>();
  */
 export async function recordHost(workspaceId: string, projectId: string, rawHost: string): Promise<boolean> {
   const host = normalizeHost(rawHost);
-  if (!host) return false;
+  // deploy de teste da Vercel não é plataforma (ver isPreviewHost)
+  if (!host || isPreviewHost(host)) return false;
   const key = `${projectId}:${host}`;
   if (knownHosts.has(key)) return true;
   if ((rejectedHosts.get(key) ?? 0) > Date.now()) return false;
@@ -86,7 +87,7 @@ export async function listHosts(projectId: string): Promise<string[]> {
     .from(projectHosts)
     .where(eq(projectHosts.projectId, projectId))
     .orderBy(asc(projectHosts.firstSeenAt));
-  return rows.map((r) => r.host);
+  return rows.map((r) => r.host).filter((h) => !isPreviewHost(h));
 }
 
 /**
@@ -96,7 +97,8 @@ export async function listHosts(projectId: string): Promise<string[]> {
  * Projeto no teto responde `known: true`: o SDK não insiste num host que não seria gravado.
  */
 export async function hostStateForSdk(projectId: string, host: string): Promise<{ known: boolean }> {
-  if (!host) return { known: true };
+  // deploy de teste: nunca será gravado, então o SDK não precisa se apresentar
+  if (!host || isPreviewHost(host)) return { known: true };
   if (knownHosts.has(`${projectId}:${host}`)) return { known: true };
   const hosts = await listHosts(projectId);
   if (hosts.includes(host)) {

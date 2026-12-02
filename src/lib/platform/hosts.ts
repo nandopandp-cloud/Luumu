@@ -24,6 +24,16 @@ export function normalizeHost(raw: string | null | undefined): string {
 }
 
 /**
+ * Endereço de deploy da Vercel dos apps Next.js do cliente ("geniex-nextjs-1z7ofstco-jovens-genios.vercel.app",
+ * "estudantes-nextjs.vercel.app"). Cada deploy de teste gera um novo, então ele não é uma
+ * plataforma: nunca entra na lista do projeto. Sem essa regra eles enchiam o teto de plataformas
+ * e as plataformas reais deixavam de ser registradas.
+ */
+export function isPreviewHost(host: string): boolean {
+  return /^[^.]*nextjs[^.]*\.vercel\.app$/.test(host);
+}
+
+/**
  * Rótulo curto de uma plataforma para badges: o primeiro nível do hostname
  * ("matematicaem.jovensgenios.com" → "matematicaem"). Volta ao hostname inteiro quando o
  * rótulo curto não identifica sozinho — "www", ou duas plataformas com o mesmo primeiro nível
