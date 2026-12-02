@@ -28,6 +28,17 @@ export function nudgeDue(
   return !memo || ctx.now - memo.at >= NUDGE_RETRY_MS;
 }
 
+/**
+ * Modo de integração externa: o desfecho vem da plataforma (`status` do setUser), sem data, e
+ * segue a MESMA frequência do painel. "accepted" nunca volta; "dismissed" e "shown" voltam
+ * conforme a frequência ("A cada acesso" = a cada nova sessão até o estudante aceitar). A data
+ * do último desfecho é a guardada neste aparelho; sem ela (outro aparelho), conta como antiga.
+ */
+export function externalNudgeMemo(status: "pending" | "shown" | "accepted" | "dismissed", local: NudgeMemo | null): NudgeMemo | null {
+  if (status === "pending") return null;
+  return { s: status, at: local?.at ?? 0 };
+}
+
 export function parseNudgeMemo(raw: unknown): NudgeMemo | null {
   const o = raw as NudgeMemo | null;
   if (!o || typeof o !== "object" || typeof o.at !== "number") return null;

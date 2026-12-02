@@ -42,7 +42,7 @@ import { matchesAnyGroup } from "../../lib/accessibility/audience";
 import { scopeDecision } from "../../lib/accessibility/scope";
 import { userKeyFrom } from "../../lib/accessibility/invitees";
 import { normalizeExternalState, prefsDiff, type A11yEvent, type A11yEventType, type ExternalUserState, type InviteStatus } from "../../lib/accessibility/integration";
-import { nudgeDue, parseNudgeMemo, type NudgeMemo } from "../../lib/accessibility/nudge";
+import { externalNudgeMemo, nudgeDue, parseNudgeMemo, type NudgeMemo } from "../../lib/accessibility/nudge";
 import { icon } from "./icons";
 import { WIDGET_CSS } from "./styles";
 import { createPageEffects, type PageEffects } from "./page-effects";
@@ -1026,15 +1026,21 @@ function createWidget(): A11yWidget {
   }
 
   /**
-   * Convite no modo externo: aparece para quem a plataforma marcou com invite: true e ainda não
-   * aceitou/dispensou (status). Espera o setUser por até 10 s depois do carregamento.
+   * Convite no modo externo: aparece para quem a plataforma marcou com invite: true, seguindo a
+   * frequência do painel sobre o desfecho que ela informa (status). "accepted" nunca volta;
+   * "dismissed" volta conforme a frequência. Espera o setUser por até 10 s depois do carregamento.
    */
   async function maybeNudgeExternal() {
     await Promise.race([extReady, new Promise((r) => timers.push(setTimeout(r, 10_000)))]);
-    if (!boot || nudgeEl || !ext?.invite || ext.status === "accepted" || ext.status === "dismissed") return;
+    if (!boot || nudgeEl || !ext?.invite) return;
     if (inScope === null) await decideScope();
-    if (!inScope) return;
-    if (sessionFlag("luumu_a11y_nudged") === "1" || activeCount(effective(prefs)) > 0) return;
+    if (!inScope || nudgeEl) return;
+    const due = nudgeDue(cfg.nudge.frequency, externalNudgeMemo(ext.status, nudgeMemo), {
+      now: Date.now(),
+      shownThisSession: sessionFlag("luumu_a11y_nudged") === "1",
+      activeAdjustments: activeCount(effective(prefs)),
+    });
+    if (!due) return;
     invited = true;
     inviteeProfile = null;
     showNudge();

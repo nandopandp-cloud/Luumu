@@ -188,13 +188,15 @@ Luumu.accessibility.setUser({
   id: "123", email: "ana@escola.br", user_hash: "…",      // identificam (como o identify)
   invite: true,                                          // mostrar o convite
   profiles: ["leitura", "foco"],                         // perfis do convite (vazio = os do painel)
-  status: "pending",                                     // "accepted"/"dismissed" = não mostra de novo
+  status: "pending",                                     // "accepted" = não mostra de novo; "dismissed" = segue a frequência
   prefs: { textSize: 2, legibleFont: true, profiles: ["leitura"] }, // última configuração salva
 });
 ```
 
-O convite só sai com `invite: true`, status `pending`/`shown`, convite ligado no painel,
-nenhum recurso já ligado e uma vez por sessão do navegador. O plugin espera até 10 s pelo
+O convite só sai com `invite: true`, status diferente de `accepted`, convite ligado no painel,
+nenhum recurso já ligado e uma vez por sessão do navegador. Depois de `shown`/`dismissed`, ele
+volta conforme a frequência do painel, a mesma do modo Luumu (`externalNudgeMemo` +
+`nudgeDue`): "A cada acesso" = a cada nova sessão até o estudante aceitar. O plugin espera até 10 s pelo
 `setUser` antes de desistir do convite. `prefs` é adotado, exceto quando o estudante mudou algo
 nesta página depois do último `setUser` (um eco antigo não desfaz a mudança).
 

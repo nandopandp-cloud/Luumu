@@ -798,16 +798,30 @@ test("modo externo: sem setUser não há convite nem chamadas à Luumu; setUser 
   assert.equal(calls("prefs").length + calls("match").length, 0);
 });
 
-test("modo externo: status accepted/dismissed ou invite false não mostram o convite", async () => {
-  for (const state of [{ invite: true, status: "accepted" }, { invite: true, status: "dismissed" }, { invite: false }]) {
+test("modo externo: accepted ou invite false nunca mostram; dismissed segue a frequência do painel", async () => {
+  const cases: [string, object, string, boolean][] = [
+    ["ext-2a", { invite: true, status: "accepted" }, "every_session", false],
+    ["ext-2b", { invite: false }, "every_session", false],
+    ["ext-2c", { invite: true, status: "dismissed" }, "once", false],
+    // "A cada acesso": fechou no X numa sessão, o convite volta na próxima até aceitar
+    ["ext-2d", { invite: true, status: "dismissed" }, "every_session", true],
+  ];
+  for (const [id, state, frequency, shows] of cases) {
     w.destroy();
     sessionStorage.clear();
-    identity = { id: "ext-2" };
-    boot(extCfg());
+    identity = { id };
+    boot(extCfg({ nudge: { enabled: true, audience: "targeted", delay: 0, frequency } }));
     (w as any).setExternal(state);
     await sleep(30);
-    assert.equal($(".mwrap"), null, JSON.stringify(state));
+    assert.equal(!!$(".mwrap"), shows, `${JSON.stringify(state)} · ${frequency}`);
   }
+  // mesma sessão do navegador: não aparece duas vezes
+  w.destroy();
+  identity = { id: "ext-2d" };
+  boot(extCfg({ nudge: { enabled: true, audience: "targeted", delay: 0, frequency: "every_session" } }));
+  (w as any).setExternal({ invite: true, status: "dismissed" });
+  await sleep(30);
+  assert.equal($(".mwrap"), null, "já apareceu nesta sessão");
 });
 
 test("modo externo: adota as escolhas da plataforma, e um reenvio antigo não desfaz a mudança feita aqui", async () => {

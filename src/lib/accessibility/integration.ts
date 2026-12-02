@@ -28,7 +28,7 @@ export interface ExternalUserState {
   invite: boolean;
   /** perfis sugeridos no convite (até 3 aparecem); vazio = os configurados no painel */
   profiles: ProfileId[];
-  /** desfecho já registrado na plataforma externa ("accepted"/"dismissed" = não mostra de novo) */
+  /** desfecho já registrado na plataforma externa ("accepted" = não mostra de novo; "shown"/"dismissed" = segue a frequência do painel) */
   status: InviteStatus;
   /** última configuração salva na plataforma externa (null = nenhuma ainda) */
   prefs: A11yPrefs | null;

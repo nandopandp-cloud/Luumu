@@ -18,7 +18,7 @@ import { hostInScope, normalizeScope, scopeDecision, scopeReachesNobody, scopeSu
 import { inviteeKey, parseInvitees, parseProfile, userKeyFrom } from "@/lib/accessibility/invitees";
 import { prefsKey, userHashFor, verifyUserHash } from "@/lib/accessibility/verify";
 import { DEFAULT_A11Y_CONFIG, DEFAULT_NUDGE_IMAGE, messageHtml, normalizeA11yConfig, nudgeImageUrl, publicA11yConfig, readableOn, safeImageUrl, librasLogoUrl, librasLook, shade } from "@/lib/accessibility/config";
-import { nudgeDue, NUDGE_RETRY_MS, parseNudgeMemo } from "@/lib/accessibility/nudge";
+import { externalNudgeMemo, nudgeDue, NUDGE_RETRY_MS, parseNudgeMemo } from "@/lib/accessibility/nudge";
 import { safePersonalizationUrl, vlibrasPersonalizationJson, vlibrasRequestEmail } from "@/lib/accessibility/vlibras";
 
 const allOn = Object.fromEntries(FEATURE_IDS.map((f) => [f, true]));
@@ -329,6 +329,25 @@ test("convite: até aceitar volta depois de uma semana, nunca duas vezes na sess
   assert.equal(nudgeDue("until_accepted", null, { ...ctx, shownThisSession: true }), false);
   assert.equal(nudgeDue("every_session", { s: "dismissed", at: now }, ctx), true);
   assert.equal(parseNudgeMemo({ s: "weird", at: 1 }), null);
+});
+
+test("convite na integração externa: fechar no X volta a cada sessão até aceitar ('A cada acesso')", () => {
+  const now = 1_000_000_000_000;
+  const ctx = { now, shownThisSession: false, activeAdjustments: 0 };
+  const due = (f: "once" | "until_accepted" | "every_session", st: "pending" | "shown" | "accepted" | "dismissed", local: { s: "shown" | "accepted" | "dismissed"; at: number } | null = null, c = ctx) =>
+    nudgeDue(f, externalNudgeMemo(st, local), c);
+  // a cada acesso: dispensado volta na próxima sessão, nunca duas vezes na mesma; aceito nunca volta
+  assert.equal(due("every_session", "dismissed"), true);
+  assert.equal(due("every_session", "dismissed", null, { ...ctx, shownThisSession: true }), false);
+  assert.equal(due("every_session", "accepted"), false);
+  assert.equal(due("every_session", "pending", null, { ...ctx, activeAdjustments: 1 }), false);
+  // uma vez: qualquer desfecho registrado encerra
+  assert.equal(due("once", "pending"), true);
+  assert.equal(due("once", "dismissed"), false);
+  // até aceitar: espera uma semana a partir do desfecho guardado neste aparelho
+  assert.equal(due("until_accepted", "dismissed", { s: "dismissed", at: now - 1000 }), false);
+  assert.equal(due("until_accepted", "dismissed", { s: "dismissed", at: now - NUDGE_RETRY_MS }), true);
+  assert.equal(due("until_accepted", "dismissed"), true);
 });
 
 /* ---------------- Libras (VLibras) ---------------- */

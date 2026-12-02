@@ -359,7 +359,7 @@ td code{ white-space:normal }
       ["user_hash", "texto (hex)", "se exigido", "HMAC-SHA256 do segredo do projeto sobre o `id` em minúsculas e sem espaços. Gere no backend, nunca na página."],
       ["invite", "booleano", "sim", "`true` = recebe o convite. `false` = não recebe (o botão de acessibilidade continua lá)."],
       ["profiles", "lista de ids", "não", "Perfis sugeridos no convite, na ordem (até 3 aparecem). Vazio = os perfis escolhidos no painel."],
-      ["status", "texto", "não", "`pending` · `shown` · `accepted` · `dismissed`. Com `accepted` ou `dismissed` o convite não volta. Padrão: `pending`."],
+      ["status", "texto", "não", "`pending` · `shown` · `accepted` · `dismissed`. Com `accepted` o convite não volta; com `shown` ou `dismissed` ele volta conforme a frequência do painel. Padrão: `pending`."],
       ["prefs", "objeto ou null", "não", "Última configuração salva (formato no capítulo 2). Ausente ou `null` = nada salvo ainda."],
     ]
   )}
@@ -375,7 +375,7 @@ td code{ white-space:normal }
 
   <div class="keep"><h3>O convite aparece quando</h3>
   <ul class="checks">
-    <li><span class="b">${I.check}</span><span><code>invite: true</code> e <code>status</code> igual a <code>pending</code> ou <code>shown</code>;</span></li>
+    <li><span class="b">${I.check}</span><span><code>invite: true</code> e <code>status</code> diferente de <code>accepted</code>. Depois de <code>shown</code> ou <code>dismissed</code>, o convite volta conforme a frequência do painel (ex.: “A cada acesso” = a cada nova sessão);</span></li>
     <li><span class="b">${I.check}</span><span>o convite está ligado no painel e o plugin está ativo nesse domínio;</span></li>
     <li><span class="b">${I.check}</span><span>o estudante ainda não tem nenhum recurso ligado;</span></li>
     <li><span class="b">${I.check}</span><span>ainda não apareceu nesta sessão do navegador. O plugin espera até 10 s pelo <code>setUser</code>.</span></li>
