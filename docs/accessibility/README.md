@@ -391,15 +391,19 @@ e `destroy()` devolve a página exatamente como estava. Algumas notas:
 
 | Recurso | Preferência | O que faz |
 |---|---|---|
+| Navegação por teclado | `focusRing` | foco do Tab bem visível e **um número em cada link, botão e campo visível** (selo amarelo e preto, acima e à esquerda do item). Digitar o número leva até o item: links e botões são acionados, campos recebem o foco. Se nenhum outro número começa com o digitado, vai na hora; senão espera Enter ou 1 s. Backspace apaga, Esc cancela. Os números acompanham rolagem e mudanças da página (até 199 itens; cobertos ou desabilitados ficam sem número) |
 | Navegação por atalhos | `keyNav` | H título, K link, B botão, F campo, R região, M conteúdo principal; Shift volta; `?` lista os atalhos. Não age dentro de campos de texto nem quando o site já usou a tecla (`defaultPrevented`). Anuncia onde chegou ("Título nível 2, 3 de 8: …") |
 | Estrutura da página | — (ação) | janela com títulos (por nível), regiões e links; escolher um leva até ele |
 | Falar e preencher | `dictation` | microfone junto do campo em foco (ou Alt+Shift+F); o texto entra na posição do cursor, com "vírgula", "ponto final", "nova linha" etc. |
-| Teclado virtual | `virtualKeyboard` | teclado em português (ç e acentos, símbolos) no rodapé; funciona com mouse, toque e navegação por rosto. Enquanto aberto, o `<body>` ganha um padding do tamanho do teclado (devolvido ao esconder) |
+| Teclado virtual | `virtualKeyboard` | teclado em português (ç e acentos, símbolos) no rodapé, visível assim que é ligado; escreve no campo em foco e funciona com mouse, toque e navegação por rosto. Sem campo em foco, os números dele levam aos itens numerados. "Esconder" deixa um botão para reabrir. Teclas fora da ordem do Tab. Enquanto aberto, o `<body>` ganha um padding do tamanho do teclado (devolvido ao esconder) |
 | Destacar conteúdo | `highlightHover` | realça o bloco sob o mouse ou o elemento em foco |
 | Ampliador de texto | `magnifier` | balão com o texto sob o mouse (ou do elemento em foco) em letra grande, logo abaixo dele |
 | Texto alternativo | `altText` | balão com o `alt` da imagem; avisa quando a imagem não tem descrição ou é decorativa |
 | Leitura sem distrações | — (ação) | o texto principal (`<main>`/`<article>`) numa janela limpa: escuro, claro ou sépia, tamanho da letra e "Ouvir". Copia só texto (`textContent`), nunca HTML do site |
 
+- As teclas da página (atalhos e números) valem também com o foco no botão de acessibilidade —
+  é onde ele fica ao fechar o painel, logo depois de ligar o recurso. Dentro do painel e das
+  janelas do plugin, não. Ao ligar, o aviso ensina o primeiro passo de cada um desses recursos.
 - Campo de texto: `fields.ts` escreve pelo setter nativo do protótipo e dispara `input`/`change`,
   para React, Vue e Angular perceberem.
 - "Ações" (`ACTION_FEATURES`: navegação por rosto, estrutura, leitura sem distrações) não viram

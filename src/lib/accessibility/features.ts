@@ -81,7 +81,7 @@ export const FEATURES: FeatureInfo[] = [
   { id: "highlightHover", group: "visual", label: "Destacar conteúdo", description: "Realça o bloco sob o mouse ou o foco para não se perder", icon: "highlighter" },
   { id: "bigCursor", group: "navegacao", label: "Cursor grande", description: "Um cursor maior e mais fácil de encontrar", icon: "cursor" },
   { id: "stopAnimations", group: "navegacao", label: "Pausar animações", description: "Reduz movimentos e efeitos da tela", icon: "pause" },
-  { id: "focusRing", group: "navegacao", label: "Navegação por teclado", description: "Mostra com clareza onde está o foco ao usar Tab", icon: "keyboard" },
+  { id: "focusRing", group: "navegacao", label: "Navegação por teclado", description: "Um número em cada link, botão e campo: digite o número para ir até ele. O foco do Tab fica bem visível", icon: "keyboard" },
   { id: "keyNav", group: "navegacao", label: "Navegação por atalhos", description: "Uma tecla leva ao próximo título, link, botão ou campo (? mostra a lista)", icon: "command" },
   { id: "pageStructure", group: "navegacao", label: "Estrutura da página", description: "Lista os títulos, regiões e links para ir direto ao ponto", icon: "tree" },
   { id: "faceNav", group: "navegacao", label: "Navegação por rosto", description: "Controle o cursor com movimentos da cabeça", icon: "face" },

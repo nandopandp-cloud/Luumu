@@ -68,6 +68,8 @@ export function createDictation(root: HTMLElement, deps: { toast: (msg: string) 
   btn.type = "button";
   btn.className = "dic";
   btn.hidden = true;
+  // fora da ordem do Tab (o teclado usa Alt+Shift+F); mouse, toque e navegação por rosto clicam
+  btn.tabIndex = -1;
   btn.setAttribute("aria-keyshortcuts", "Alt+Shift+F");
 
   function render() {

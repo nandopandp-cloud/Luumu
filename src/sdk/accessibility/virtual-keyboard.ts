@@ -1,11 +1,14 @@
 /*
-  Teclado virtual: ao focar um campo de texto da página, um teclado em português (com ç e
-  acentos) aparece no rodapé da tela. Serve para quem não usa o teclado físico — mouse, toque,
-  ou a navegação por rosto, que "clica" parando sobre as teclas.
+  Teclado virtual: um teclado em português (com ç e acentos) no rodapé da tela, que aparece
+  assim que o recurso é ligado. Serve para quem não usa o teclado físico — mouse, toque, ou a
+  navegação por rosto, que "clica" parando sobre as teclas.
 
-  As teclas não roubam o foco do campo com o mouse; com a navegação por rosto (que foca o botão
-  antes de clicar) o foco volta para o campo a cada tecla. O teclado some quando o foco vai para
-  algo que não é campo, ou pelo botão "Esconder".
+  As teclas escrevem no campo de texto em foco. Sem campo em foco, elas vão para `onNoField`
+  (os números da Navegação por teclado: dá para ir até um item digitando o número dele). As
+  teclas não roubam o foco do campo com o mouse; com a navegação por rosto (que foca o botão
+  antes de clicar) o foco volta para o campo a cada tecla. "Esconder" deixa só um botão pequeno
+  para reabrir; focar um campo reabre sozinho. As teclas ficam fora da ordem do Tab: quem usa
+  Tab já tem um teclado físico.
 */
 import { deleteBackward, editableField, insertText, pressEnter, type TextField } from "./fields";
 
@@ -38,8 +41,19 @@ export interface VirtualKeyboard {
   destroy(): void;
 }
 
-export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
+export function createVirtualKeyboard(root: HTMLElement, deps: { onNoField: (key: string) => void }): VirtualKeyboard {
   let on = false;
+  const reopen = document.createElement("button");
+  reopen.type = "button";
+  reopen.className = "vk-open";
+  reopen.hidden = true;
+  reopen.tabIndex = -1;
+  reopen.textContent = "⌨ Mostrar teclado";
+  reopen.addEventListener("pointerdown", (e) => e.preventDefault());
+  reopen.addEventListener("click", (e) => {
+    e.stopPropagation();
+    show();
+  });
   let field: TextField | null = null;
   let layer: Layer = "abc";
   let shift = false;
@@ -54,17 +68,17 @@ export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
   function render() {
     const key = (k: string) => {
       const label = layer === "abc" && upper() ? k.toLocaleUpperCase("pt-BR") : k;
-      return `<button type="button" class="vk-k" data-vk="char" data-v="${esc(label)}" aria-label="${esc(NAMES[k] ?? label)}">${esc(label)}</button>`;
+      return `<button type="button" tabindex="-1" class="vk-k" data-vk="char" data-v="${esc(label)}" aria-label="${esc(NAMES[k] ?? label)}">${esc(label)}</button>`;
     };
     const rows = ROWS[layer].map((r) => `<div class="vk-row">${r.map(key).join("")}</div>`).join("");
     kb.innerHTML = `${rows}
 <div class="vk-row">
-  <button type="button" class="vk-k vk-w${upper() ? " on" : ""}" data-vk="shift" aria-pressed="${upper()}" aria-label="${caps ? "Maiúsculas fixas" : "Maiúscula"}">⇧</button>
-  <button type="button" class="vk-k vk-w" data-vk="layer" aria-label="${layer === "abc" ? "Símbolos" : "Letras"}">${layer === "abc" ? "#+=" : "abc"}</button>
-  <button type="button" class="vk-k vk-space" data-vk="char" data-v=" " aria-label="Espaço">espaço</button>
-  <button type="button" class="vk-k vk-w" data-vk="back" aria-label="Apagar">⌫</button>
-  <button type="button" class="vk-k vk-w" data-vk="enter" aria-label="Enter">↵</button>
-  <button type="button" class="vk-k vk-w vk-hide" data-vk="hide" aria-label="Esconder o teclado">✕</button>
+  <button type="button" tabindex="-1" class="vk-k vk-w${upper() ? " on" : ""}" data-vk="shift" aria-pressed="${upper()}" aria-label="${caps ? "Maiúsculas fixas" : "Maiúscula"}">⇧</button>
+  <button type="button" tabindex="-1" class="vk-k vk-w" data-vk="layer" aria-label="${layer === "abc" ? "Símbolos" : "Letras"}">${layer === "abc" ? "#+=" : "abc"}</button>
+  <button type="button" tabindex="-1" class="vk-k vk-space" data-vk="char" data-v=" " aria-label="Espaço">espaço</button>
+  <button type="button" tabindex="-1" class="vk-k vk-w" data-vk="back" aria-label="Apagar">⌫</button>
+  <button type="button" tabindex="-1" class="vk-k vk-w" data-vk="enter" aria-label="Enter">↵</button>
+  <button type="button" tabindex="-1" class="vk-k vk-w vk-hide" data-vk="hide" aria-label="Esconder o teclado">✕</button>
 </div>`;
   }
 
@@ -87,6 +101,7 @@ export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
     }
   }
   function show() {
+    reopen.hidden = true;
     if (kb.hidden) {
       kb.hidden = false;
       render();
@@ -99,19 +114,23 @@ export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
   function hide() {
     kb.hidden = true;
     reserve(false);
+    reopen.hidden = !on;
   }
 
   const onFocus = (e: Event) => {
     const t = e.target as Element | null;
     if (t?.closest?.(`[${UI_ATTR}]`)) return; // tecla focada pela navegação por rosto: o campo continua
     field = editableField(t, { allowPassword: true });
-    if (field) show();
-    else hide();
+    if (field) {
+      show();
+    }
   };
 
   function press(btn: HTMLElement) {
     const a = btn.dataset.vk;
-    if (a === "hide") return hide();
+    if (a === "hide") {
+      return hide();
+    }
     if (a === "shift") {
       // um toque: só a próxima letra; dois toques seguidos: maiúsculas fixas
       if (caps) caps = shift = false;
@@ -123,7 +142,13 @@ export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
       layer = layer === "abc" ? "sym" : "abc";
       return render();
     }
-    if (!field || !field.isConnected) return;
+    // sem campo em foco: a tecla vai para os números da página (ou vira um aviso)
+    if (!field || !field.isConnected) {
+      field = null;
+      const k = a === "char" ? (btn.dataset.v ?? "") : a === "back" ? "Backspace" : a === "enter" ? "Enter" : "";
+      if (k) deps.onNoField(k);
+      return;
+    }
     (field as HTMLElement).focus?.({ preventScroll: true } as FocusOptions);
     if (a === "char") {
       insertText(field, btn.dataset.v ?? "");
@@ -147,7 +172,7 @@ export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
     e.stopPropagation();
     press(btn);
   });
-  root.appendChild(kb);
+  root.append(kb, reopen);
 
   return {
     set(next) {
@@ -156,7 +181,7 @@ export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
       if (on) {
         document.addEventListener("focusin", onFocus, true);
         field = editableField(document.activeElement, { allowPassword: true });
-        if (field) show();
+        show();
       } else {
         document.removeEventListener("focusin", onFocus, true);
         field = null;
@@ -169,6 +194,7 @@ export function createVirtualKeyboard(root: HTMLElement): VirtualKeyboard {
     destroy() {
       this.set(false);
       kb.remove();
+      reopen.remove();
     },
   };
 }

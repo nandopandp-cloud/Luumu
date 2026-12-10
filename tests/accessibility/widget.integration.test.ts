@@ -1149,14 +1149,18 @@ test("falar e preencher: microfone no campo em foco; o que foi dito entra no cam
   }
 });
 
-test("teclado virtual: aparece no campo em foco, digita com maiúscula e acento, apaga e some", () => {
+test("teclado virtual: aparece ao ligar, digita no campo com maiúscula e acento, apaga, esconde e reabre", () => {
   const box = addToPage(`<textarea id="txt"></textarea>`);
   try {
     boot(cfg());
     click($('[data-a="open"]'));
     click($('[data-k="sw:virtualKeyboard"]'));
     click($('[data-k="close"]'));
-    assert.equal(($(".vk") as HTMLElement).hidden, true, "sem campo em foco, sem teclado");
+    assert.equal(($(".vk") as HTMLElement).hidden, false, "aparece assim que é ligado, mesmo sem campo em foco");
+    assert.match($(".toast")!.textContent!, /Clique em um campo de texto para digitar/);
+    click($('.vk [data-vk="char"][data-v="a"]'));
+    assert.match($(".toast")!.textContent!, /Clique em um campo de texto/, "sem campo, a tecla avisa o que fazer");
+    assert.ok([...shadow().querySelectorAll(".vk button")].every((b) => b.getAttribute("tabindex") === "-1"), "teclas fora da ordem do Tab");
     const txt = document.getElementById("txt") as HTMLTextAreaElement;
     txt.focus();
     txt.dispatchEvent(new (window as any).Event("focusin", { bubbles: true }));
@@ -1173,11 +1177,24 @@ test("teclado virtual: aparece no campo em foco, digita com maiúscula e acento,
     click($('.vk [data-vk="back"]'));
     click($('.vk [data-vk="enter"]'));
     assert.equal(txt.value, "Eu ç\n", "Enter numa área de texto é nova linha");
-    // foco num botão da página: o teclado some
+    // foco num link da página: o teclado continua, mas não escreve mais no campo
     (document.querySelector("a") as HTMLElement).focus();
     document.querySelector("a")!.dispatchEvent(new (window as any).Event("focusin", { bubbles: true }));
+    assert.equal(($(".vk") as HTMLElement).hidden, false);
+    click(k("x"));
+    assert.equal(txt.value, "Eu ç\n");
+    // esconder deixa um botão para reabrir e devolve o espaço da página
+    click($('.vk [data-vk="hide"]'));
     assert.equal(($(".vk") as HTMLElement).hidden, true);
+    assert.equal(($(".vk-open") as HTMLElement).hidden, false);
     assert.equal(document.body.style.getPropertyValue("padding-bottom"), "", "espaço devolvido ao esconder");
+    click($(".vk-open"));
+    assert.equal(($(".vk") as HTMLElement).hidden, false);
+    // desligar tira tudo
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:virtualKeyboard"]'));
+    assert.equal(($(".vk") as HTMLElement).hidden, true);
+    assert.equal(($(".vk-open") as HTMLElement).hidden, true);
   } finally {
     box.remove();
   }
@@ -1222,4 +1239,66 @@ test("recursos novos desligados no painel da Luumu não aparecem nem agem", () =
   click($('[data-k="close"]'));
   key("h");
   assert.notEqual(document.activeElement?.tagName, "H1");
+});
+
+test("atalhos funcionam logo depois de fechar o painel (foco no botão de acessibilidade), não dentro do painel", async () => {
+  boot(cfg());
+  click($('[data-a="open"]'));
+  click($('[data-k="sw:keyNav"]'));
+  assert.match($(".toast")!.textContent!, /Aperte H para ir ao próximo título/);
+  // dentro do painel aberto, a tecla é do painel
+  key("h", { composed: true }, $('[data-k="sw:keyNav"]')!);
+  assert.notEqual(document.activeElement?.tagName, "H1");
+  click($('[data-k="close"]'));
+  const main = $(".lb-main")!;
+  main.focus();
+  key("h", { composed: true }, main);
+  assert.equal(document.activeElement?.tagName, "H1", "o foco no botão do plugin não bloqueia os atalhos");
+});
+
+test("navegação por teclado: número em cada link, botão e campo; digitar o número leva até ele", async () => {
+  const box = addToPage(`<label for="nm">Nome</label><input id="nm" type="text"><button type="button" id="bt">Enviar</button><button type="button" disabled>Bloqueado</button>`);
+  let clicked = 0;
+  document.getElementById("bt")!.addEventListener("click", () => clicked++);
+  try {
+    boot(cfg());
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:focusRing"]'));
+    assert.match($(".toast")!.textContent!, /Digite o número de um item/);
+    click($('[data-k="close"]'));
+    await sleep(5);
+    const hints = [...shadow().querySelectorAll(".hint")].map((h) => h.textContent);
+    // link "Exercícios", campo Nome e botão Enviar (o desabilitado fica sem número)
+    assert.deepEqual(hints, ["1", "2", "3"]);
+    assert.equal($(".hints")!.getAttribute("aria-hidden"), "true");
+    key("3");
+    assert.equal(clicked, 1, "botão acionado na hora (não há item 30)");
+    assert.equal(document.activeElement?.id, "bt");
+    assert.match($(".toast")!.textContent!, /3: Enviar/);
+    key("2");
+    assert.equal(document.activeElement?.id, "nm");
+    assert.match($(".toast")!.textContent!, /2: campo Nome\. Pode digitar/, "nome vindo do <label>");
+    // dentro do campo, número é texto
+    key("1", {}, document.getElementById("nm")!);
+    assert.equal(document.activeElement?.id, "nm");
+    (document.querySelector("a") as HTMLElement).blur();
+    document.body.focus();
+    key("9");
+    assert.match($(".toast")!.textContent!, /Não há item 9 na tela/);
+    // teclado virtual sem campo em foco: os números dele também levam aos itens
+    (document.getElementById("nm") as HTMLElement).blur();
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:virtualKeyboard"]'));
+    click($('[data-k="close"]'));
+    (document.getElementById("bt") as HTMLElement).focus();
+    document.getElementById("bt")!.dispatchEvent(new (window as any).Event("focusin", { bubbles: true }));
+    click($('.vk [data-vk="char"][data-v="3"]'));
+    assert.equal(clicked, 2);
+    // desligar tira os números
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:focusRing"]'));
+    assert.equal(shadow().querySelectorAll(".hint").length, 0);
+  } finally {
+    box.remove();
+  }
 });

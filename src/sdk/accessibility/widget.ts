@@ -102,6 +102,13 @@ const VERBAL: Partial<Record<FeatureId, [string, string]>> = {
   stopAnimations: ["Animações pausadas", "Animações liberadas"],
   highlightHover: ["Conteúdo em destaque", "Conteúdo sem destaque"],
 };
+/** Ao ligar, o aviso ensina o primeiro passo (recursos que, sem isso, parecem não fazer nada). */
+const HOW_TO: Partial<Record<FeatureId, string>> = {
+  focusRing: "Digite o número de um item para ir até ele.",
+  keyNav: "Aperte H para ir ao próximo título; ? mostra todos os atalhos.",
+  virtualKeyboard: "Clique em um campo de texto para digitar.",
+  dictation: "Clique em um campo de texto e depois no microfone.",
+};
 /** Ações (abrem uma janela, não ficam ligadas): o texto do botão da linha no painel. */
 const ACTION_LABEL: Partial<Record<FeatureId, string>> = { pageStructure: "Ver estrutura", readerView: "Abrir leitura" };
 
@@ -468,7 +475,7 @@ function createWidget(): A11yWidget {
     if (!eff.textReader) window.speechSynthesis?.cancel();
     if (eff.libras && !libras.visible) libras.show();
     if (!eff.libras && libras.visible) libras.hide();
-    tools.apply({ keyNav: eff.keyNav, highlightHover: eff.highlightHover, magnifier: eff.magnifier, altText: eff.altText });
+    tools.apply({ keyNav: eff.keyNav, hints: eff.focusRing, highlightHover: eff.highlightHover, magnifier: eff.magnifier, altText: eff.altText });
     dictation.set(eff.dictation);
     vkb.set(eff.virtualKeyboard);
     if (!inScope || !enabled("readerView")) reader.close();
@@ -506,7 +513,8 @@ function createWidget(): A11yWidget {
     toastEl.innerHTML = `${icon("info", 20)}<span>${esc(msg)}</span>`;
     toastEl.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    // tempo para ler: ~60 ms por caractere, entre 2,6 s e 7 s
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), Math.min(7000, Math.max(2600, msg.length * 60)));
   }
 
   /* ---------------- foco preso nos diálogos ---------------- */
@@ -1003,7 +1011,7 @@ function createWidget(): A11yWidget {
         }
         const on = !effective(prefs)[fid as PrefKey];
         setPrefs({ ...prefs, [fid]: on } as A11yPrefs);
-        return toast(toastText(fid, on));
+        return toast(on && HOW_TO[fid] ? `${toastText(fid, on)}. ${HOW_TO[fid]}` : toastText(fid, on));
       }
       case "profile": {
         const pid = id as ProfileId;
@@ -1261,7 +1269,13 @@ function createWidget(): A11yWidget {
     });
     tools = createPageTools(rootEl, { announce: toast, trapFocus, beforeDialog: closePanel });
     dictation = createDictation(rootEl, { toast });
-    vkb = createVirtualKeyboard(rootEl);
+    vkb = createVirtualKeyboard(rootEl, {
+      // tecla sem campo em foco: os números da Navegação por teclado, ou um aviso
+      onNoField: (k) => {
+        if (tools.hintKey(k)) return;
+        toast(effective(prefs).focusRing ? "Clique em um campo de texto para digitar, ou digite o número de um item para ir até ele." : "Clique em um campo de texto para digitar.");
+      },
+    });
     reader = createReaderView(rootEl, { trapFocus, beforeOpen: closePanel, read: readTexts, announce: toast });
     window.addEventListener("pagehide", flushPending);
     document.addEventListener("visibilitychange", onHidden);

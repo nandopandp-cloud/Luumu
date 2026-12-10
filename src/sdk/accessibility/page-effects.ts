@@ -225,6 +225,12 @@ export function accessibleName(el: Element): string {
     const t = labelled.split(/\s+/).map((id) => document.getElementById(id)?.textContent || "").join(" ");
     if (clean(t)) return clean(t);
   }
+  // campo de formulário: o <label> dele (label for=, ou o label em volta)
+  const labels = (el as HTMLInputElement).labels;
+  if (labels?.length) {
+    const t = Array.from(labels).map((l) => l.textContent || "").join(" ");
+    if (clean(t)) return clean(t).slice(0, 300);
+  }
   const h = el as HTMLElement;
   const s = clean(h.innerText || h.textContent || "") || el.getAttribute("title") || el.getAttribute("placeholder") || el.getAttribute("alt") || "";
   return clean(s).slice(0, 300);

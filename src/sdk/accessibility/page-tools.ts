@@ -26,6 +26,9 @@ const INTERACTIVE = "a[href],button,input,select,textarea,summary,[role=button],
 const LANDMARKS =
   "main,nav,header,footer,aside,form[aria-label],form[aria-labelledby],section[aria-label],section[aria-labelledby],[role=main],[role=navigation],[role=banner],[role=contentinfo],[role=complementary],[role=search],[role=region],[role=form]";
 const IMAGES = "img,[role=img],svg[aria-label],input[type=image],area[alt]";
+const HINTABLE =
+  "a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=option],[role=textbox],[role=combobox],[contenteditable=true],[tabindex]:not([tabindex='-1'])";
+const MAX_HINTS = 199;
 
 type Kind = "h" | "k" | "b" | "f" | "r";
 const KINDS: Record<Kind, { sel: string; one: string; none: string }> = {
@@ -49,6 +52,7 @@ export const SHORTCUTS: { keys: string; what: string }[] = [
   { keys: "M", what: "Ir para o conteúdo principal" },
   { keys: "Shift + letra", what: "Volta para o anterior" },
   { keys: "?", what: "Mostra esta lista" },
+  { keys: "Número", what: "Com a Navegação por teclado ligada: vai até o item com aquele número" },
 ];
 
 function visible(el: Element): boolean {
@@ -111,6 +115,8 @@ export function altDescription(el: Element): string {
 
 export interface PageToolsState {
   keyNav: boolean;
+  /** números nos links, botões e campos visíveis (Navegação por teclado) */
+  hints: boolean;
   highlightHover: boolean;
   magnifier: boolean;
   altText: boolean;
@@ -122,6 +128,8 @@ export interface PageTools {
   openStructure(): void;
   /** janela com a lista de atalhos */
   openShortcuts(): void;
+  /** tecla vinda do teclado virtual sem campo em foco (números); true = usada */
+  hintKey(key: string): boolean;
   destroy(): void;
 }
 
@@ -134,7 +142,7 @@ export function createPageTools(
     beforeDialog: () => void;
   }
 ): PageTools {
-  let state: PageToolsState = { keyNav: false, highlightHover: false, magnifier: false, altText: false };
+  let state: PageToolsState = { keyNav: false, hints: false, highlightHover: false, magnifier: false, altText: false };
   const html = document.documentElement;
 
   /* ------------------------------------------------ ir até um elemento */
@@ -196,10 +204,26 @@ export function createPageTools(
   const typing = (el: Element | null) =>
     !!el && (el.matches?.("input,textarea,select,[contenteditable=''],[contenteditable=true],[role=textbox],[role=combobox]") || (el as HTMLElement).isContentEditable);
 
+  /*
+    A tecla é da página? Não quando se digita num campo, nem dentro de uma janela do plugin
+    (painel, convite, estrutura, leitura, teclado virtual). O botão de acessibilidade conta como
+    página: é nele que o foco fica ao fechar o painel, logo depois de ligar o recurso.
+  */
+  function pageKey(e: KeyboardEvent): boolean {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const inner = (e.composedPath?.()[0] as Element | undefined) ?? (e.target as Element | null);
+    if (inner && root.contains(inner)) return !!inner.closest?.(".launcher");
+    if ((e.target as Element | null)?.closest?.(`[${UI_ATTR}]`)) return !root.querySelector(".mwrap,.rv") && !root.querySelector(".panel.open");
+    return !typing(inner ?? null) && !typing(document.activeElement);
+  }
+
   const onKey = (e: KeyboardEvent) => {
-    if (!state.keyNav || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    const t = e.target as Element | null;
-    if (t?.closest?.(`[${UI_ATTR}]`) || typing(t) || typing(document.activeElement)) return;
+    if (e.repeat || !pageKey(e)) return;
+    if (state.hints && hintKey(e.key)) {
+      e.preventDefault();
+      return;
+    }
+    if (!state.keyNav) return;
     if (e.key === "?") {
       e.preventDefault();
       return openShortcuts();
@@ -214,6 +238,152 @@ export function createPageTools(
       step(k as Kind, e.shiftKey);
     }
   };
+
+  /* ------------------------------------------------ números nos itens (navegação por teclado) */
+  /*
+    Cada link, botão e campo VISÍVEL ganha um número. Digitar o número leva até o item: links e
+    botões são acionados, campos recebem o foco. Se nenhum outro número começa com o que foi
+    digitado (ex.: "7" com 12 itens), vai na hora; senão espera Enter ou 1 s ("1" pode ser 1, 10,
+    11…). Backspace apaga, Esc cancela. Os números acompanham a rolagem e mudanças da página.
+  */
+  const hintLayer = document.createElement("div");
+  hintLayer.className = "hints";
+  hintLayer.hidden = true;
+  hintLayer.setAttribute("aria-hidden", "true"); // apoio visual: o leitor de tela tem a própria navegação
+  const hintBar = document.createElement("div");
+  hintBar.className = "hint-bar";
+  hintBar.hidden = true;
+  hintBar.setAttribute("aria-hidden", "true");
+  root.append(hintLayer, hintBar);
+  let hinted: HTMLElement[] = [];
+  let typed = "";
+  let typedTimer: ReturnType<typeof setTimeout> | null = null;
+  let hintRaf = 0;
+  let hintObserver: MutationObserver | null = null;
+  let hintDebounce: ReturnType<typeof setTimeout> | null = null;
+
+  function hintTargets(): HTMLElement[] {
+    const W = innerWidth;
+    const H = innerHeight;
+    const out: HTMLElement[] = [];
+    const seen = new Set<Element>();
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(HINTABLE))) {
+      if (out.length >= MAX_HINTS) break;
+      if ((el as HTMLButtonElement).disabled || el.closest(`[${UI_ATTR}],[hidden],[aria-hidden="true"],[inert]`)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > H || r.left > W) continue;
+      // item dentro de outro item numerado (ícone dentro de um link): fica só o de fora
+      let up = el.parentElement;
+      while (up && !seen.has(up)) up = up.parentElement;
+      if (up) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) === 0) continue;
+      // coberto por outra coisa (menu fechado atrás de um modal, por exemplo): sem número
+      const cx = Math.min(W - 1, Math.max(0, r.left + Math.min(r.width / 2, 12)));
+      const cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+      const top = document.elementFromPoint?.(cx, cy);
+      if (top && top !== el && !el.contains(top) && !top.contains(el) && !top.closest?.(`[${UI_ATTR}]`)) continue;
+      seen.add(el);
+      out.push(el);
+    }
+    return out;
+  }
+  function drawHints() {
+    hintRaf = 0;
+    if (!state.hints) return;
+    hinted = hintTargets();
+    hintLayer.innerHTML = hinted
+      .map((el, i) => {
+        const r = el.getBoundingClientRect();
+        const n = String(i + 1);
+        const match = typed && n.startsWith(typed) ? (n === typed ? " exact" : " match") : typed ? " dim" : "";
+        // acima e à esquerda do item, cobrindo o mínimo do texto dele
+        return `<span class="hint${match}" style="left:${Math.max(2, Math.round(r.left) - 10)}px;top:${Math.max(2, Math.round(r.top) - 12)}px">${n}</span>`;
+      })
+      .join("");
+    hintLayer.hidden = false;
+  }
+  const redrawHints = () => {
+    if (state.hints && !hintRaf) hintRaf = requestAnimationFrame(drawHints);
+  };
+  const laterHints = () => {
+    if (hintDebounce) clearTimeout(hintDebounce);
+    hintDebounce = setTimeout(redrawHints, 250);
+  };
+  function setTyped(v: string) {
+    typed = v;
+    if (typedTimer) clearTimeout(typedTimer);
+    typedTimer = null;
+    hintBar.hidden = !typed;
+    if (typed) hintBar.innerHTML = `Ir para o item <strong>${esc(typed)}</strong> · Enter confirma · Esc cancela`;
+    drawHints();
+  }
+  function activate(n: number) {
+    const el = hinted[n - 1];
+    setTyped("");
+    if (!el || !el.isConnected) return deps.announce(`Não há item ${n} na tela.`);
+    const name = clean(accessibleName(el)).slice(0, 100) || "sem nome";
+    const field = el.matches("input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=image]),textarea,select,[contenteditable=true],[role=textbox],[role=combobox]");
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      el.focus?.();
+    }
+    el.classList.add(FLASH);
+    setTimeout(() => el.classList.remove(FLASH), 1200);
+    if (field) return deps.announce(`${n}: campo ${name}. Pode digitar.`);
+    deps.announce(`${n}: ${name}`);
+    el.click();
+  }
+  /** Uma tecla para os números (teclado físico ou virtual). true = a tecla foi usada. */
+  function hintKey(key: string): boolean {
+    if (!state.hints) return false;
+    if (/^[0-9]$/.test(key)) {
+      const next = typed + key;
+      if (Number(next) < 1 || Number(next) > hinted.length) {
+        setTyped("");
+        deps.announce(`Não há item ${Number(next)} na tela.`);
+        return true;
+      }
+      setTyped(next);
+      // nenhum número maior começa com o digitado: vai direto
+      if (Number(next) * 10 > hinted.length) activate(Number(next));
+      else typedTimer = setTimeout(() => activate(Number(typed)), 1000);
+      return true;
+    }
+    if (!typed) return false;
+    if (key === "Enter") activate(Number(typed));
+    else if (key === "Escape") setTyped("");
+    else if (key === "Backspace") setTyped(typed.slice(0, -1));
+    else return false;
+    return true;
+  }
+  function hintsOn(on: boolean) {
+    if (on) {
+      window.addEventListener("scroll", redrawHints, { capture: true, passive: true });
+      window.addEventListener("resize", redrawHints);
+      if (typeof MutationObserver !== "undefined" && document.body) {
+        hintObserver = new MutationObserver((list) => {
+          if (list.some((m) => !(m.target as Element).closest?.(`[${UI_ATTR}]`))) laterHints();
+        });
+        hintObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open", "aria-expanded"] });
+      }
+      drawHints();
+    } else {
+      window.removeEventListener("scroll", redrawHints, true);
+      window.removeEventListener("resize", redrawHints);
+      hintObserver?.disconnect();
+      hintObserver = null;
+      if (hintDebounce) clearTimeout(hintDebounce);
+      if (hintRaf) cancelAnimationFrame(hintRaf);
+      hintRaf = 0;
+      typed = "";
+      if (typedTimer) clearTimeout(typedTimer);
+      hinted = [];
+      hintLayer.innerHTML = "";
+      hintLayer.hidden = hintBar.hidden = true;
+    }
+  }
 
   /* ------------------------------------------------ janelas (atalhos e estrutura) */
   let dlg: HTMLElement | null = null;
@@ -445,14 +615,17 @@ export function createPageTools(
   let keys = false;
   return {
     apply(s) {
+      const hintsWere = state.hints;
       state = { ...s };
+      if (s.hints !== hintsWere) hintsOn(s.hints);
       html.classList.toggle("lu-a11y-hover", s.highlightHover);
       if (!s.highlightHover) setHighlight(null);
       if (!s.magnifier) hideMag();
       if (!s.altText) hideAlt();
       listen(s.highlightHover || s.magnifier || s.altText);
-      if (s.keyNav !== keys) {
-        keys = s.keyNav;
+      const wantKeys = s.keyNav || s.hints;
+      if (wantKeys !== keys) {
+        keys = wantKeys;
         // fase de "bolha" na janela: se o site já usa a tecla (preventDefault), o atalho não age
         if (keys) window.addEventListener("keydown", onKey);
         else window.removeEventListener("keydown", onKey);
@@ -460,8 +633,11 @@ export function createPageTools(
     },
     openStructure,
     openShortcuts,
+    hintKey: (key) => hintKey(key),
     destroy() {
-      this.apply({ keyNav: false, highlightHover: false, magnifier: false, altText: false });
+      this.apply({ keyNav: false, hints: false, highlightHover: false, magnifier: false, altText: false });
+      hintLayer.remove();
+      hintBar.remove();
       if (raf) cancelAnimationFrame(raf);
       closeDialog(false);
       html.classList.remove("lu-a11y-hover");

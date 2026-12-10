@@ -283,6 +283,18 @@ kbd{min-width:44px;padding:5px 10px;border-radius:9px;border:1.5px solid var(--c
 .vk-hide{color:var(--mut)}
 @media (max-width:520px){.vk-k{height:40px;font-size:16px}.vk-row{gap:4px}.vk{padding:8px 6px 10px}}
 
+.vk-open{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:${Z + 4};padding:10px 18px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:15px;box-shadow:0 0 0 2px #fff,0 8px 22px rgba(15,23,42,.3)}
+
+/* ---------- números nos itens (navegação por teclado) ----------
+   Amarelo e preto: legível sobre qualquer fundo do site (≥ 15:1). */
+.hints{position:fixed;inset:0;z-index:${Z - 7};pointer-events:none}
+.hint{position:absolute;min-width:17px;height:17px;padding:0 4px;border-radius:5px;background:#FFE14D;color:#111;border:1.5px solid #111;font:800 11px/14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.hint.match{background:#111;color:#FFE14D;border-color:#FFE14D}
+.hint.exact{background:#15803D;color:#fff;border-color:#fff;transform:scale(1.2)}
+.hint.dim{opacity:.35}
+.hint-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:${Z + 3};padding:10px 18px;border-radius:14px;background:#111827;color:#fff;font-size:15px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.hint-bar strong{color:#FFE14D;font-size:18px}
+
 /* ---------- ampliador de texto e texto alternativo ---------- */
 .mag,.alt-tip{position:fixed;left:0;top:0;z-index:${Z - 8};pointer-events:none;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.35)}
 .mag{max-width:min(680px,calc(100vw - 16px));padding:14px 18px;background:#111827;color:#fff;font-size:30px;line-height:1.3;font-weight:600;border:3px solid var(--acc)}
