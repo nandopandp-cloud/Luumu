@@ -379,6 +379,35 @@ export function readableOn(hex: string): "#FFFFFF" | "#111827" {
   return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0623) ? "#FFFFFF" : "#111827";
 }
 
+/** Razão de contraste WCAG entre duas cores #RRGGBB (1 a 21). */
+export function contrastRatio(a: string, b: string): number {
+  const L = (hex: string) => {
+    const n = parseInt(hex.replace("#", ""), 16);
+    const lin = (c: number) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  };
+  const x = L(a);
+  const y = L(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/**
+ * Cor de destaque usada DENTRO do painel do estudante: a da marca, escurecida (tema claro) ou
+ * clareada (tema escuro) só o necessário para ter 4,5:1 com o fundo do painel. Ela aparece como
+ * texto pequeno, chave ligada, anel de foco e fundo do texto branco do cabeçalho — com uma cor de
+ * marca clara (ciano, amarelo) esses elementos ficariam abaixo do contraste mínimo (WCAG 1.4.3 e
+ * 1.4.11 / NBR 17225 5.11.3 e 5.11.4). Cores que já passam voltam intactas.
+ */
+export function accessibleAccent(hex: string, dark: boolean): string {
+  const bg = dark ? "#0F172A" : "#FFFFFF";
+  let c = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : "#4F46E5";
+  for (let i = 0; i < 40 && contrastRatio(c, bg) < 4.5; i++) c = shade(c, dark ? 0.08 : -0.08);
+  return c;
+}
+
 /** Escurece (amt < 0) ou clareia (amt > 0) uma cor #RRGGBB. */
 export function shade(hex: string, amt: number): string {
   const n = parseInt(hex.replace("#", ""), 16);

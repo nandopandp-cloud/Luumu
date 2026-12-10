@@ -16,7 +16,7 @@
  *
  * A Luumu não guarda lista de convidados nem preferências nesse modo.
  */
-import { DEFAULT_PREFS, FEATURES, isProfileId, normalizePrefs, PROFILES, type A11yPrefs, type ProfileId } from "./features";
+import { DEFAULT_PREFS, FEATURES, isActionFeature, isProfileId, normalizePrefs, PROFILES, TEXT_SIZES, type A11yPrefs, type ProfileId } from "./features";
 
 export type IntegrationMode = "luumu" | "external";
 export type InviteStatus = "pending" | "shown" | "accepted" | "dismissed";
@@ -82,12 +82,13 @@ export function prefsDiff(before: A11yPrefs, after: A11yPrefs): { field: string;
 
 /** Campos de `prefs`: o mesmo formato na entrada (setUser) e na saída (eventos). */
 export const PREF_FIELDS: { field: keyof A11yPrefs; type: string; values: string; meaning: string }[] = [
-  ...FEATURES.filter((f) => f.id !== "faceNav").map((f) => {
+  ...FEATURES.filter((f) => !isActionFeature(f.id)).map((f) => {
     const id = f.id as keyof A11yPrefs;
-    if (id === "textSize") return { field: id, type: "número", values: "0 a 4 (100%, 115%, 130%, 150%, 175%)", meaning: f.label };
+    if (id === "textSize") return { field: id, type: "número", values: `0 a ${TEXT_SIZES.length - 1} (${TEXT_SIZES.map((s) => `${s}%`).join(", ")})`, meaning: f.label };
     if (id === "contrast") return { field: id, type: "texto", values: '"off" | "high" | "dark"', meaning: f.label };
     if (id === "saturation") return { field: id, type: "texto", values: '"off" | "low" | "high" | "mono"', meaning: f.label };
     if (id === "colorBlind") return { field: id, type: "texto", values: '"off" | "protan" | "deutan" | "tritan"', meaning: f.label };
+    if (id === "darkReading") return { field: id, type: "texto", values: '"off" | "dim" | "night"', meaning: f.label };
     return { field: id, type: "booleano", values: "true | false", meaning: f.label };
   }),
   { field: "profiles", type: "lista", values: "ids de perfil (ver tabela de perfis)", meaning: "Perfis ligados" },

@@ -17,7 +17,7 @@ test("setUser: aceita só valores conhecidos", () => {
   assert.deepEqual(s.profiles, ["leitura", "calma"]);
   assert.equal(s.status, "pending", "status desconhecido cai em pending");
   assert.equal(s.prefs!.highlightLinks, true);
-  assert.ok(s.prefs!.textSize <= 4, "tamanho do texto limitado");
+  assert.ok(s.prefs!.textSize <= 5, "tamanho do texto limitado");
   assert.equal("hack" in s.prefs!, false);
   assert.equal(normalizeExternalState({ invite: "true" }).invite, false, "só o booleano true convida");
 });

@@ -31,6 +31,15 @@ export const FEATURE_IDS = [
   "focusRing",
   "faceNav",
   "libras",
+  "keyNav",
+  "pageStructure",
+  "dictation",
+  "virtualKeyboard",
+  "highlightHover",
+  "magnifier",
+  "altText",
+  "darkReading",
+  "readerView",
 ] as const;
 export type FeatureId = (typeof FEATURE_IDS)[number];
 
@@ -57,29 +66,48 @@ export const FEATURES: FeatureInfo[] = [
   { id: "readingMask", group: "leitura", label: "Máscara de leitura", description: "Escurece a tela e destaca apenas a linha de leitura", icon: "mask" },
   { id: "readingGuide", group: "leitura", label: "Guia de leitura", description: "Uma régua que acompanha o cursor", icon: "guide" },
   { id: "textReader", group: "leitura", label: "Leitor de texto", description: "Clique em um texto para ouvir o conteúdo", icon: "speaker" },
+  { id: "readerView", group: "leitura", label: "Leitura sem distrações", description: "Abre só o texto principal da página, sem menus nem anúncios", icon: "reader" },
+  { id: "magnifier", group: "leitura", label: "Ampliador de texto", description: "Mostra em letras grandes o texto sob o mouse ou o foco", icon: "magnify" },
+  { id: "altText", group: "leitura", label: "Texto alternativo", description: "Mostra a descrição das imagens ao passar o mouse ou focar", icon: "image" },
   { id: "legibleFont", group: "leitura", label: "Fonte legível", description: "Letras mais fáceis de diferenciar", icon: "font" },
   { id: "spacing", group: "leitura", label: "Espaçamento", description: "Mais espaço entre letras, palavras e linhas", icon: "spacing" },
   { id: "textSize", group: "leitura", label: "Tamanho do texto", description: "Aumenta as letras da página", icon: "type" },
-  { id: "contrast", group: "visual", label: "Contraste", description: "Realça a diferença entre texto e fundo", icon: "contrast" },
+  { id: "contrast", group: "visual", label: "Contraste", description: "Alto contraste: fundo preto, texto branco e links amarelos", icon: "contrast" },
+  { id: "darkReading", group: "visual", label: "Modo leitura escuro", description: "Tons escuros e suaves para ler com menos brilho", icon: "glasses" },
   { id: "saturation", group: "visual", label: "Saturação", description: "Cores mais suaves, mais vivas ou em preto e branco", icon: "drop" },
   { id: "colorBlind", group: "visual", label: "Modo daltonismo", description: "Ajusta as cores para ficarem mais fáceis de distinguir", icon: "eye" },
   { id: "highlightLinks", group: "visual", label: "Destacar links", description: "Sublinha e realça tudo que é clicável", icon: "link" },
   { id: "highlightHeadings", group: "visual", label: "Destacar títulos", description: "Marca os títulos para achar as seções", icon: "heading" },
+  { id: "highlightHover", group: "visual", label: "Destacar conteúdo", description: "Realça o bloco sob o mouse ou o foco para não se perder", icon: "highlighter" },
   { id: "bigCursor", group: "navegacao", label: "Cursor grande", description: "Um cursor maior e mais fácil de encontrar", icon: "cursor" },
   { id: "stopAnimations", group: "navegacao", label: "Pausar animações", description: "Reduz movimentos e efeitos da tela", icon: "pause" },
   { id: "focusRing", group: "navegacao", label: "Navegação por teclado", description: "Mostra com clareza onde está o foco ao usar Tab", icon: "keyboard" },
+  { id: "keyNav", group: "navegacao", label: "Navegação por atalhos", description: "Uma tecla leva ao próximo título, link, botão ou campo (? mostra a lista)", icon: "command" },
+  { id: "pageStructure", group: "navegacao", label: "Estrutura da página", description: "Lista os títulos, regiões e links para ir direto ao ponto", icon: "tree" },
   { id: "faceNav", group: "navegacao", label: "Navegação por rosto", description: "Controle o cursor com movimentos da cabeça", icon: "face" },
+  { id: "dictation", group: "navegacao", label: "Falar e preencher", description: "Preencha campos de texto falando, pelo microfone", icon: "mic" },
+  { id: "virtualKeyboard", group: "navegacao", label: "Teclado virtual", description: "Um teclado na tela para digitar com o mouse ou com a cabeça", icon: "keys" },
   { id: "libras", group: "comunicacao", label: "Libras", description: "Tradutor VLibras (gov.br): clique num texto e um avatar traduz", icon: "hands" },
 ];
 
 export const featureInfo = (id: FeatureId) => FEATURES.find((f) => f.id === id)!;
 
+/**
+ * Recursos que não viram preferência guardada: a navegação por rosto (usa a câmera, vale só na
+ * sessão) e as ações que abrem uma janela sobre a página (estrutura e leitura sem distrações).
+ */
+export const ACTION_FEATURES = ["faceNav", "pageStructure", "readerView"] as const satisfies readonly FeatureId[];
+export type ActionFeatureId = (typeof ACTION_FEATURES)[number];
+export const isActionFeature = (id: FeatureId): id is ActionFeatureId => (ACTION_FEATURES as readonly string[]).includes(id);
+
 /* ------------------------------------------------------------------ preferências do usuário */
 
-export const TEXT_SIZES = [100, 115, 130, 150, 175] as const;
+// até 200%: a referência de texto redimensionado da WCAG 1.4.4 / NBR 17225 5.12.7
+export const TEXT_SIZES = [100, 115, 130, 150, 175, 200] as const;
 export type ContrastMode = "off" | "high" | "dark";
 export type SaturationMode = "off" | "low" | "high" | "mono";
 export type ColorBlindMode = "off" | "protan" | "deutan" | "tritan";
+export type DarkReadingMode = "off" | "dim" | "night";
 
 export const CONTRAST_OPTIONS: { value: ContrastMode; label: string }[] = [
   { value: "off", label: "Normal" },
@@ -90,13 +118,19 @@ export const SATURATION_OPTIONS: { value: SaturationMode; label: string }[] = [
   { value: "off", label: "Normal" },
   { value: "low", label: "Baixa" },
   { value: "high", label: "Alta" },
-  { value: "mono", label: "P&B" },
+  { value: "mono", label: "Preto e branco" },
 ];
 export const COLOR_BLIND_OPTIONS: { value: ColorBlindMode; label: string; hint: string }[] = [
   { value: "off", label: "Desligado", hint: "" },
   { value: "protan", label: "Protanopia", hint: "vermelho" },
   { value: "deutan", label: "Deuteranopia", hint: "verde" },
   { value: "tritan", label: "Tritanopia", hint: "azul" },
+];
+/** Modo leitura escuro: "Escuro" (cinza grafite, texto claro) e "Noturno" (preto, texto âmbar com menos luz azul). */
+export const DARK_READING_OPTIONS: { value: DarkReadingMode; label: string }[] = [
+  { value: "off", label: "Desligado" },
+  { value: "dim", label: "Escuro" },
+  { value: "night", label: "Noturno" },
 ];
 
 export interface A11yPrefs {
@@ -116,6 +150,15 @@ export interface A11yPrefs {
   stopAnimations: boolean;
   focusRing: boolean;
   libras: boolean;
+  /** atalhos de uma tecla: H título, K link, B botão, F campo, R região, M conteúdo principal */
+  keyNav: boolean;
+  /** botão de microfone nos campos de texto (reconhecimento de voz do navegador) */
+  dictation: boolean;
+  virtualKeyboard: boolean;
+  highlightHover: boolean;
+  magnifier: boolean;
+  altText: boolean;
+  darkReading: DarkReadingMode;
   /** perfis rápidos ligados, na ordem em que foram ligados */
   profiles: ProfileId[];
   /**
@@ -125,7 +168,7 @@ export interface A11yPrefs {
   launcherPos: { x: number; y: number } | null;
 }
 
-/** Recursos que viram preferência guardada (a navegação por rosto usa a câmera: é só da sessão). */
+/** Recursos que viram preferência guardada (ver ACTION_FEATURES para os que não viram). */
 export type PrefKey = Exclude<keyof A11yPrefs, "profiles" | "launcherPos">;
 
 export const DEFAULT_PREFS: A11yPrefs = {
@@ -144,6 +187,13 @@ export const DEFAULT_PREFS: A11yPrefs = {
   stopAnimations: false,
   focusRing: false,
   libras: false,
+  keyNav: false,
+  dictation: false,
+  virtualKeyboard: false,
+  highlightHover: false,
+  magnifier: false,
+  altText: false,
+  darkReading: "off",
   profiles: [],
   launcherPos: null,
 };
@@ -173,10 +223,10 @@ export const PROFILES: ProfileInfo[] = [
     id: "ouvir",
     label: "Usuário cego (leitor de tela)",
     nudgeLabel: "Ouvir o conteúdo",
-    description: "Ativa o leitor de texto e a navegação por teclado.",
+    description: "Ativa o leitor de texto, a navegação por teclado e os atalhos de navegação.",
     icon: "eyeOff",
     audienceHint: "Cegueira e baixa visão severa",
-    preset: { textReader: true, focusRing: true },
+    preset: { textReader: true, focusRing: true, keyNav: true },
   },
   {
     id: "visao",
@@ -191,10 +241,10 @@ export const PROFILES: ProfileInfo[] = [
     id: "ritmo",
     label: "Habilidades motoras",
     nudgeLabel: "Uma navegação no seu ritmo",
-    description: "Ativa a navegação por teclado, o cursor grande e destaca os links.",
+    description: "Ativa a navegação por teclado, o cursor grande, destaca os links e permite preencher campos falando.",
     icon: "hands",
     audienceHint: "Deficiência motora e TEA",
-    preset: { stopAnimations: true, highlightLinks: true, bigCursor: true, focusRing: true },
+    preset: { stopAnimations: true, highlightLinks: true, bigCursor: true, focusRing: true, dictation: true },
   },
   {
     id: "cores",
@@ -218,10 +268,10 @@ export const PROFILES: ProfileInfo[] = [
     id: "foco",
     label: "TDAH",
     nudgeLabel: "Mais foco",
-    description: "Bloqueia as animações e ativa a máscara e o guia de leitura.",
+    description: "Bloqueia as animações, ativa a máscara e o guia de leitura e destaca o conteúdo sob o mouse.",
     icon: "target",
     audienceHint: "TDAH e dificuldade de concentração",
-    preset: { readingMask: true, readingGuide: true, stopAnimations: true },
+    preset: { readingMask: true, readingGuide: true, stopAnimations: true, highlightHover: true },
   },
   {
     id: "leitura",
@@ -267,6 +317,13 @@ const PREF_FEATURE: Record<PrefKey, FeatureId> = {
   stopAnimations: "stopAnimations",
   focusRing: "focusRing",
   libras: "libras",
+  keyNav: "keyNav",
+  dictation: "dictation",
+  virtualKeyboard: "virtualKeyboard",
+  highlightHover: "highlightHover",
+  magnifier: "magnifier",
+  altText: "altText",
+  darkReading: "darkReading",
 };
 
 /** O preset do perfil, só com os recursos que o cliente deixou ligados. */
@@ -340,6 +397,13 @@ export function normalizePrefs(input: unknown): A11yPrefs {
     stopAnimations: bool("stopAnimations"),
     focusRing: bool("focusRing"),
     libras: bool("libras"),
+    keyNav: bool("keyNav"),
+    dictation: bool("dictation"),
+    virtualKeyboard: bool("virtualKeyboard"),
+    highlightHover: bool("highlightHover"),
+    magnifier: bool("magnifier"),
+    altText: bool("altText"),
+    darkReading: pick("darkReading", DARK_READING_OPTIONS),
     profiles: Array.isArray(o.profiles) ? [...new Set(o.profiles.filter(isProfileId))] : [],
     launcherPos: launcherPos(o.launcherPos),
   };

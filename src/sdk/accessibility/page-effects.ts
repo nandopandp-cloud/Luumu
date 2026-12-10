@@ -21,7 +21,10 @@ const CLASS = {
   cursor: "lu-a11y-cursor",
   focus: "lu-a11y-focus",
   dark: "lu-a11y-dark",
+  hc: "lu-a11y-hc",
   pick: "lu-a11y-picking",
+  dim: "lu-a11y-dim",
+  night: "lu-a11y-night",
 };
 
 const FONT_HREF = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap";
@@ -34,10 +37,13 @@ function cursorUrl(fill: string): string {
 
 function docCss(accent: string): string {
   const own = `:not([${UI_ATTR}]):not([${UI_ATTR}] *)`;
+  // imagens e mídias ficam como estão no alto contraste (o eMAG deixa facultativo alterar fotos)
+  const media = `:not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed)`;
   const icons = `:not(i):not([class*="icon"]):not([class*="Icon"]):not([class*="material-"]):not([class*="fa-"]):not([class^="fa"]):not(svg *)`;
   return `
 html.${CLASS.font} body *${own}${icons}{font-family:${LEGIBLE_FONT}!important}
-html.${CLASS.spacing} body *${own}{letter-spacing:.1em!important;word-spacing:.16em!important;line-height:1.75!important}
+html.${CLASS.spacing} body *${own}{letter-spacing:.12em!important;word-spacing:.16em!important;line-height:1.75!important}
+html.${CLASS.spacing} body p${own}{margin-bottom:2em!important}
 html.${CLASS.links} a[href]${own},html.${CLASS.links} [role="link"]${own}{text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:3px!important;outline:2px solid ${accent}!important;outline-offset:2px!important;border-radius:3px}
 html.${CLASS.headings} :is(h1,h2,h3,h4,h5,h6,[role="heading"])${own}{outline:2px dashed ${accent}!important;outline-offset:4px!important;border-radius:4px}
 html.${CLASS.still} *${own},html.${CLASS.still} *${own}::before,html.${CLASS.still} *${own}::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important;scroll-behavior:auto!important}
@@ -45,9 +51,46 @@ html.${CLASS.cursor},html.${CLASS.cursor} *${own}{cursor:${cursorUrl("#111827")}
 html.${CLASS.cursor} :is(a,button,[role="button"],label,select,summary)${own},html.${CLASS.cursor} :is(a,button,[role="button"],label,select,summary)${own} *{cursor:${cursorUrl(accent)},pointer!important}
 html.${CLASS.focus} :focus${own}{outline:3px solid ${accent}!important;outline-offset:3px!important;box-shadow:0 0 0 6px ${accent}40!important;border-radius:4px}
 html.${CLASS.dark}{background:#fff}
+html.${CLASS.hc},html.${CLASS.hc} body{background:#000!important;color:#fff!important}
+html.${CLASS.hc} body *${own}${media}{background-color:#000!important;background-image:none!important;color:#fff!important;border-color:#fff!important;text-shadow:none!important}
+html.${CLASS.hc} :is(a[href],a[href] *,[role="link"],[role="link"] *)${own}${media}{color:#FFF333!important;text-decoration:underline!important}
+html.${CLASS.hc} ::placeholder{color:#D1D5DB!important;opacity:1!important}
+html.${CLASS.hc} :focus-visible${own}{outline:3px solid #FFF333!important;outline-offset:2px!important}
 html.${CLASS.dark} :is(img,video,canvas,iframe,embed,object,[style*="background-image"]),html.${CLASS.dark} [${UI_ATTR}]{filter:invert(1) hue-rotate(180deg)!important}
+${darkReadingCss(own, media)}
+/* destacar conteúdo (page-tools.ts): sombra em vez de fundo, para não mexer no contraste do texto */
+html.lu-a11y-hover .lu-a11y-hl${own}{outline:3px solid ${accent}!important;outline-offset:3px!important;box-shadow:0 0 0 7px ${accent}33!important;border-radius:4px}
+/* navegação por atalhos: onde o estudante chegou pisca por um instante */
+.lu-a11y-flash${own}{outline:4px solid ${accent}!important;outline-offset:4px!important;box-shadow:0 0 0 10px ${accent}40!important;border-radius:4px}
+.lu-a11y-alt${own}{outline:3px dashed ${accent}!important;outline-offset:3px!important}
 html.${CLASS.pick} .lu-a11y-pick{outline:3px dashed ${accent}!important;outline-offset:4px!important;border-radius:4px;cursor:pointer!important;background-color:${accent}14!important}
 `;
+}
+
+/**
+ * Modo leitura escuro: um tema escuro de verdade (não a inversão de cores do "Contraste: Escuro"),
+ * com contraste confortável — alto o bastante para ler (≥ 7:1), sem o brilho do branco puro.
+ * "Escuro": grafite e texto claro. "Noturno": preto e texto âmbar, com menos luz azul.
+ */
+const DARK_READING = {
+  dim: { bg: "#1C1D22", fg: "#E6E3DC", head: "#F5F2EA", link: "#9CC2FF", line: "#3A3C44", field: "#26282E" },
+  night: { bg: "#0A0A0A", fg: "#D9C8A9", head: "#EADBBE", link: "#F0B969", line: "#2E2A22", field: "#15130F" },
+};
+function darkReadingCss(own: string, media: string): string {
+  return (Object.keys(DARK_READING) as (keyof typeof DARK_READING)[])
+    .map((k) => {
+      const c = DARK_READING[k];
+      const h = `html.${CLASS[k]}`;
+      return `${h},${h} body{background:${c.bg}!important;color:${c.fg}!important}
+${h} body *${own}${media}{background-color:transparent!important;color:${c.fg}!important;border-color:${c.line}!important;text-shadow:none!important;box-shadow:none!important}
+${h} :is(h1,h2,h3,h4,h5,h6,[role=heading])${own}{color:${c.head}!important}
+${h} :is(a[href],a[href] *,[role=link],[role=link] *)${own}${media}{color:${c.link}!important}
+${h} :is(input,textarea,select,button,[role=button],dialog,[role=dialog],[role=menu],[role=listbox])${own}{background-color:${c.field}!important}
+${h} :is(header,nav,footer,aside,[role=banner],[role=navigation])${own}{background-color:${c.bg}!important}
+${h} ::placeholder{color:${c.fg}!important;opacity:.7!important}
+${k === "night" ? `${h} :is(img,video,picture)${own}{filter:brightness(.82)!important}` : ""}`;
+    })
+    .join("\n");
 }
 
 /* ---------------------------------------------------------------- tamanho do texto */
@@ -155,6 +198,24 @@ export function readableFrom(t: Element | null): HTMLElement | null {
   return null;
 }
 
+/**
+ * Textos da página em ordem de leitura, para o "Ler a página" do leitor de texto (o equivalente,
+ * pelo teclado, de clicar em cada parágrafo). Começa pelo <main>, quando houver; ignora o widget,
+ * o que está escondido e blocos dentro de outro bloco já lido.
+ */
+export function readableBlocks(): string[] {
+  const root = document.querySelector("main,[role=main]") || document.body;
+  if (!root) return [];
+  const out: string[] = [];
+  root.querySelectorAll<HTMLElement>(BLOCK).forEach((el) => {
+    if (el.closest(`[${UI_ATTR}]`) || el.parentElement?.closest(BLOCK)) return;
+    if (el.closest("[hidden],[aria-hidden=true]") || (el.offsetParent === null && getComputedStyle(el).position !== "fixed")) return;
+    const s = clean(el.innerText || el.textContent || "");
+    if (s.length >= 2) out.push(s);
+  });
+  return out;
+}
+
 /** Nome acessível curto de um elemento focado (para o leitor ao navegar por Tab). */
 export function accessibleName(el: Element): string {
   const aria = el.getAttribute("aria-label");
@@ -222,6 +283,15 @@ export function createPageEffects(overlayRoot: HTMLElement, accent: string): Pag
       place();
     }
   };
+  // quem navega pelo teclado: a faixa vai para o elemento que recebeu o foco
+  const onFocusMove = (e: Event) => {
+    const t = e.target as Element | null;
+    if (!t || !t.getBoundingClientRect || t.closest?.(`[${UI_ATTR}]`)) return;
+    const r = t.getBoundingClientRect();
+    if (!r.height && !r.width) return;
+    pointerY = r.top + r.height / 2;
+    place();
+  };
   let tracking = false;
   function track(on: boolean) {
     if (on === tracking) return;
@@ -229,9 +299,11 @@ export function createPageEffects(overlayRoot: HTMLElement, accent: string): Pag
     if (on) {
       document.addEventListener("pointermove", onMove as EventListener, { passive: true });
       document.addEventListener("touchmove", onMove as EventListener, { passive: true });
+      document.addEventListener("focusin", onFocusMove, true);
     } else {
       document.removeEventListener("pointermove", onMove as EventListener);
       document.removeEventListener("touchmove", onMove as EventListener);
+      document.removeEventListener("focusin", onFocusMove, true);
     }
   }
 
@@ -305,9 +377,15 @@ export function createPageEffects(overlayRoot: HTMLElement, accent: string): Pag
       html.classList.toggle(CLASS.cursor, p.bigCursor);
       html.classList.toggle(CLASS.focus, p.focusRing);
       html.classList.toggle(CLASS.dark, p.contrast === "dark");
+      // "Alto": a primeira folha de contraste do eMAG 3.1 (4.2) — preto, branco e links #FFF333,
+      // 21:1 para texto e 19:1 para links. Um filtro de contraste não garante isso: clareia os
+      // tons médios e chega a piorar texto cinza sobre branco.
+      html.classList.toggle(CLASS.hc, p.contrast === "high");
+      // o modo leitura escuro é outro tema de cores: com o Contraste ligado, o Contraste vence
+      html.classList.toggle(CLASS.dim, p.darkReading === "dim" && p.contrast === "off");
+      html.classList.toggle(CLASS.night, p.darkReading === "night" && p.contrast === "off");
 
       const filters: string[] = [];
-      if (p.contrast === "high") filters.push("contrast(1.35)");
       if (p.contrast === "dark") filters.push("invert(1) hue-rotate(180deg)");
       if (p.saturation === "low") filters.push("saturate(.45)");
       if (p.saturation === "high") filters.push("saturate(1.8)");

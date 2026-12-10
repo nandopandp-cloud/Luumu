@@ -101,7 +101,7 @@ test("monta o launcher com os atalhos e abre o painel acessível", async () => {
   // perfis de acessibilidade no topo, depois as seções do layout de referência
   const secs = [...shadow().querySelectorAll(".sec-t")].map((h) => h.textContent!.trim());
   assert.deepEqual(secs, ["Perfis de acessibilidade", "Navegação e interação", "Leitura", "Cores e contraste", "Comunicação"]);
-  const perfis = [...shadow().querySelectorAll(".prof b")].map((b) => b.textContent);
+  const perfis = [...shadow().querySelectorAll(".prof strong")].map((b) => b.textContent);
   assert.deepEqual(perfis, ["Usuário cego (leitor de tela)", "Baixa visão", "Habilidades motoras", "Daltonismo", "Epilepsia", "TDAH", "Dislexia", "Deficiência auditiva"]);
 });
 
@@ -178,7 +178,7 @@ test("tamanho do texto escala os elementos com texto e volta ao restaurar", () =
   assert.equal(p.style.getPropertyValue("font-size"), "");
 });
 
-test("contraste e daltonismo viram filtro no <html>", () => {
+test("alto contraste é a folha do eMAG (classe); daltonismo vira filtro no <html>", () => {
   boot(cfg());
   click($('[data-a="open"]'));
   // a chave liga a variação mais comum; as outras aparecem logo abaixo
@@ -187,11 +187,15 @@ test("contraste e daltonismo viram filtro no <html>", () => {
   click($('[data-k="sw:colorBlind"]'));
   click($('[data-k="colorBlind:protan"]'));
   const f = html().style.getPropertyValue("filter");
-  assert.match(f, /contrast\(1\.35\)/);
+  // "Alto" não é filtro: um filtro de contraste clareia tons médios e piora texto cinza claro
+  assert.doesNotMatch(f, /contrast\(/);
+  assert.ok(html().classList.contains("lu-a11y-hc"), "alto contraste ligado por classe");
+  const css = document.querySelector('style[data-luumu-ui="a11y-style"]')!.textContent!;
+  assert.match(css, /#FFF333/, "links amarelos do eMAG 3.1 (4.2)");
   assert.match(f, /url\(#lu-a11y-cb-protan\)/);
   assert.ok(document.getElementById("lu-a11y-cb-protan"), "filtro SVG inserido na página");
   click($('[data-k="sw:contrast"]'));
-  assert.doesNotMatch(html().style.getPropertyValue("filter"), /contrast/, "desligar a chave volta ao normal");
+  assert.equal(html().classList.contains("lu-a11y-hc"), false, "desligar a chave volta ao normal");
 });
 
 test("recurso desligado no painel da Luumu não aparece para o estudante", () => {
@@ -893,4 +897,329 @@ test("sem webhook configurado ou estudante anônimo, nada é repassado pela Luum
   window.removeEventListener("luumu:accessibility", count);
   assert.equal(calls("events").length, 0);
   assert.equal(n, 2);
+});
+
+test("auditoria: tamanho do texto é anunciado, chega a 200% e o espaçamento segue a NBR 17225 (5.12)", () => {
+  boot(cfg());
+  click($('[data-a="open"]'));
+  for (let i = 0; i < 6; i++) if (!($('[data-k="size+"]') as HTMLButtonElement).disabled) click($('[data-k="size+"]'));
+  assert.match($(".toast")!.textContent!, /Tamanho do texto: 200%/, "mudança anunciada (role=status)");
+  assert.equal($('[data-k="size+"]')!.getAttribute("aria-label"), "A+ Aumentar texto", "nome contém o texto visível");
+  const css = document.querySelector('style[data-luumu-ui="a11y-style"]')!.textContent!;
+  assert.match(css, /letter-spacing:\.12em/);
+  assert.match(css, /word-spacing:\.16em/);
+  assert.match(css, /margin-bottom:2em/);
+});
+
+test("auditoria: o botão muda de canto com um clique (sem arrastar) e o widget declara pt-BR", () => {
+  boot(cfg());
+  assert.equal($(".root")!.getAttribute("lang"), "pt-BR");
+  click($('[data-a="open"]'));
+  click($('[data-k="corner:tl"]'));
+  assert.match($(".toast")!.textContent!, /canto superior esquerdo/);
+  assert.equal($(".panel")!.tagName, "DIV", "diálogo sem região <aside> extra");
+  assert.equal($(".panel")!.getAttribute("role"), "dialog");
+});
+
+test("auditoria: ao fechar o painel o foco volta ao botão de acessibilidade", async () => {
+  boot(cfg());
+  ($(".lb-main") as HTMLElement).focus();
+  click($('[data-a="open"]'));
+  await sleep(50);
+  click($('[data-k="done"]'));
+  await sleep(10);
+  assert.ok(shadow().activeElement?.classList.contains("lb-main"), "foco no botão novo (o antigo foi redesenhado)");
+});
+
+test("auditoria: Esc dispensa as dicas do botão sem tirar o foco dele (WCAG 1.4.13)", () => {
+  boot(cfg());
+  ($(".lb-main") as HTMLElement).focus();
+  document.dispatchEvent(new (window as any).KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.ok($(".launcher")!.classList.contains("calm"));
+  assert.ok(shadow().activeElement?.classList.contains("lb-main"));
+});
+
+test("auditoria: rótulo do botão em repouso fica oculto (visibility) e sem texto translúcido", () => {
+  boot(cfg());
+  const css = [...shadow().querySelectorAll("style")].map((s) => s.textContent).join("\n");
+  assert.match(css, /\.lb-label\{[^}]*opacity:0;visibility:hidden;/, "validadores (AMAWeb) não leem a dica oculta como texto sem contraste");
+  assert.doesNotMatch(css, /\.lb-label small\{[^}]*opacity/, "o texto menor usa a cor cheia");
+});
+
+/* ---------------- recursos novos: navegação, leitura e preenchimento ---------------- */
+
+const key = (k: string, extra: object = {}, target: EventTarget = document.body) =>
+  target.dispatchEvent(new (window as any).KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...extra }));
+const over = (el: Element) => el.dispatchEvent(new (window as any).MouseEvent("mouseover", { bubbles: true, clientX: 200, clientY: 200 }));
+function addToPage(markup: string): HTMLElement {
+  const box = document.createElement("div");
+  box.id = "extra";
+  box.innerHTML = markup;
+  document.querySelector("main")!.appendChild(box);
+  return box;
+}
+const removeExtra = () => document.getElementById("extra")?.remove();
+
+test("painel: recursos novos em cada seção; estrutura e leitura sem distrações são ações, não chaves", () => {
+  boot(cfg());
+  click($('[data-a="open"]'));
+  const labels = (sec: string) => [...shadow().querySelectorAll(`.sec-${sec} .txt strong`)].map((s) => s.textContent);
+  assert.ok(labels("navegacao").includes("Navegação por atalhos"));
+  assert.ok(labels("navegacao").includes("Estrutura da página"));
+  assert.ok(labels("navegacao").includes("Falar e preencher"));
+  assert.ok(labels("navegacao").includes("Teclado virtual"));
+  assert.ok(labels("leitura").includes("Leitura sem distrações"));
+  assert.ok(labels("leitura").includes("Ampliador de texto"));
+  assert.ok(labels("leitura").includes("Texto alternativo"));
+  assert.ok(labels("visual").includes("Modo leitura escuro"));
+  assert.ok(labels("visual").includes("Destacar conteúdo"));
+  // o que já existia continua lá
+  for (const k of ["sw:readingMask", "sw:highlightLinks", "sw:stopAnimations", "sw:focusRing", "sw:faceNav", "sw:libras", "sw:bigCursor"]) assert.ok($(`[data-k="${k}"]`), k);
+  assert.equal($('[data-k="sw:pageStructure"]'), null);
+  assert.equal($('[data-k="act:pageStructure"]')!.textContent, "Ver estrutura");
+  assert.equal($('[data-k="act:readerView"]')!.getAttribute("aria-haspopup"), "dialog");
+});
+
+test("modo leitura escuro: Escuro e Noturno por classe; ligar o Contraste desliga o modo (e vice-versa)", () => {
+  boot(cfg());
+  click($('[data-a="open"]'));
+  click($('[data-k="sw:darkReading"]'));
+  assert.ok(html().classList.contains("lu-a11y-dim"));
+  assert.match($(".toast")!.textContent!, /Modo leitura escuro ativado/);
+  click($('[data-k="darkReading:night"]'));
+  assert.ok(html().classList.contains("lu-a11y-night"));
+  assert.equal(html().classList.contains("lu-a11y-dim"), false);
+  const css = document.querySelector('style[data-luumu-ui="a11y-style"]')!.textContent!;
+  assert.match(css, /html\.lu-a11y-night,html\.lu-a11y-night body\{background:#0A0A0A/);
+  click($('[data-k="sw:contrast"]'));
+  assert.ok(html().classList.contains("lu-a11y-hc"));
+  assert.equal(html().classList.contains("lu-a11y-night"), false, "dois temas de cores não se somam");
+  assert.equal($('[data-k="sw:darkReading"]')!.getAttribute("aria-checked"), "false");
+  click($('[data-k="sw:darkReading"]'));
+  assert.equal(html().classList.contains("lu-a11y-hc"), false);
+  assert.ok(html().classList.contains("lu-a11y-dim"));
+});
+
+test("navegação por atalhos: H/K levam ao título e ao link e anunciam; não age em campos de texto; ? mostra a lista", async () => {
+  addToPage(`<h2 id="h2a">Causas</h2><input id="campo" type="text">`);
+  try {
+    boot(cfg());
+    key("h");
+    assert.notEqual(document.activeElement?.tagName, "H1", "desligado: nada acontece");
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:keyNav"]'));
+    assert.ok($('[data-k="shortcuts"]'), "ligado: botão para ver os atalhos");
+    click($('[data-k="close"]'));
+    key("h");
+    assert.equal(document.activeElement?.tagName, "H1");
+    assert.equal(document.activeElement?.getAttribute("tabindex"), "-1", "título recebe foco só enquanto está nele");
+    assert.match($(".toast")!.textContent!, /Título nível 1 1 de 2: Revolução Industrial/);
+    key("h");
+    assert.equal(document.activeElement?.id, "h2a");
+    key("H", { shiftKey: true });
+    assert.equal(document.activeElement?.tagName, "H1", "Shift volta para o anterior");
+    key("k");
+    assert.equal(document.activeElement?.tagName, "A");
+    assert.match($(".toast")!.textContent!, /Link 1 de 1: Exercícios/);
+    // digitando num campo, a letra é do campo
+    const campo = document.getElementById("campo") as HTMLInputElement;
+    campo.focus();
+    key("h", {}, campo);
+    assert.equal(document.activeElement, campo);
+    // o site já usou a tecla: o atalho não age
+    (document.querySelector("a") as HTMLElement).focus();
+    const own = (e: Event) => e.preventDefault();
+    document.addEventListener("keydown", own);
+    key("h");
+    document.removeEventListener("keydown", own);
+    assert.equal(document.activeElement?.tagName, "A");
+    key("?");
+    await sleep(5);
+    assert.equal($(".modal.tool .m-title")!.textContent, "Atalhos de navegação");
+    assert.ok([...shadow().querySelectorAll(".keys kbd")].some((k) => k.textContent === "H"));
+  } finally {
+    removeExtra();
+  }
+});
+
+test("estrutura da página: lista títulos, regiões e links; escolher um leva até ele e fecha a janela", async () => {
+  const box = addToPage(`<h2>Consequências</h2>`);
+  try {
+    boot(cfg());
+    click($('[data-a="open"]'));
+    click($('[data-k="act:pageStructure"]'));
+    assert.equal($(".panel")!.classList.contains("open"), false, "o painel fecha para a janela abrir");
+    assert.equal($(".modal.tool")!.getAttribute("role"), "dialog");
+    const items = [...shadow().querySelectorAll(".st-list button")].map((b) => b.textContent);
+    assert.deepEqual(items, ["H1Revolução Industrial", "H2Consequências"]);
+    click(shadow().querySelector('[data-t="tab"][data-v="r"]'));
+    assert.match(shadow().querySelector(".st-list")!.textContent!, /Conteúdo principal/);
+    click(shadow().querySelector('[data-t="tab"][data-v="h"]'));
+    click(shadow().querySelectorAll(".st-list button")[1]);
+    assert.equal($(".modal.tool"), null);
+    assert.equal(document.activeElement?.textContent, "Consequências");
+    assert.match($(".toast")!.textContent!, /Título nível 2: Consequências/);
+  } finally {
+    box.remove();
+  }
+});
+
+test("destacar conteúdo, ampliador de texto e texto alternativo acompanham o mouse e o foco", () => {
+  const box = addToPage(`<img id="foto" src="/f.png" alt="Fábrica com chaminés"><img id="sem" src="/g.png">`);
+  try {
+    boot(cfg());
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:highlightHover"]'));
+    click($('[data-k="sw:magnifier"]'));
+    click($('[data-k="sw:altText"]'));
+    click($('[data-k="close"]'));
+    const p = document.getElementById("p1")!;
+    over(p);
+    assert.ok(p.classList.contains("lu-a11y-hl"), "bloco sob o mouse realçado");
+    assert.ok(html().classList.contains("lu-a11y-hover"));
+    assert.equal(($(".mag") as HTMLElement).hidden, false);
+    assert.equal($(".mag")!.textContent, "As máquinas a vapor mudaram o trabalho.");
+    over(document.getElementById("foto")!);
+    assert.equal(($(".alt-tip") as HTMLElement).hidden, false);
+    assert.equal($(".alt-tip")!.textContent, "Imagem: Fábrica com chaminés");
+    assert.equal(p.classList.contains("lu-a11y-hl"), false, "só um bloco realçado por vez");
+    over(document.getElementById("sem")!);
+    assert.equal($(".alt-tip")!.textContent, "Imagem sem texto alternativo");
+    // desligar limpa a página
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:highlightHover"]'));
+    click($('[data-k="sw:altText"]'));
+    assert.equal(document.querySelectorAll(".lu-a11y-hl,.lu-a11y-alt").length, 0);
+    assert.equal(($(".alt-tip") as HTMLElement).hidden, true);
+  } finally {
+    box.remove();
+  }
+});
+
+test("falar e preencher: microfone no campo em foco; o que foi dito entra no campo e avisa o site", async () => {
+  const box = addToPage(`<input id="resp" type="text" value="Era uma vez"><input id="pw" type="password">`);
+  const started: any[] = [];
+  class FakeRecognition {
+    lang = "";
+    interimResults = true;
+    continuous = true;
+    maxAlternatives = 0;
+    onresult: any = null;
+    onerror: any = null;
+    onend: any = null;
+    start() {
+      started.push(this);
+    }
+    stop() {}
+    abort() {}
+  }
+  try {
+    boot(cfg());
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:dictation"]'));
+    click($('[data-k="close"]'));
+    const resp = document.getElementById("resp") as HTMLInputElement;
+    resp.focus();
+    resp.dispatchEvent(new (window as any).Event("focusin", { bubbles: true }));
+    assert.equal(($(".dic") as HTMLElement).hidden, false, "microfone aparece junto do campo");
+    // navegador sem reconhecimento de voz: avisa
+    click($(".dic"));
+    assert.match($(".toast")!.textContent!, /não tem reconhecimento de voz/);
+    (window as any).webkitSpeechRecognition = FakeRecognition;
+    let inputs = 0;
+    resp.addEventListener("input", () => inputs++);
+    click($(".dic"));
+    assert.equal(started.length, 1);
+    assert.equal(started[0].lang, "pt-BR");
+    assert.equal($(".dic")!.getAttribute("aria-pressed"), "true");
+    resp.setSelectionRange(resp.value.length, resp.value.length);
+    started[0].onresult({ results: [{ isFinal: true, 0: { transcript: "um rei vírgula muito sábio" } }] });
+    assert.equal(resp.value, "Era uma vez um rei, muito sábio");
+    assert.equal(inputs, 1, "evento input para o site (React/Vue) perceber");
+    started[0].onend();
+    assert.equal($(".dic")!.getAttribute("aria-pressed"), "false");
+    // senha fica de fora
+    const pw = document.getElementById("pw") as HTMLInputElement;
+    pw.focus();
+    pw.dispatchEvent(new (window as any).Event("focusin", { bubbles: true }));
+    assert.equal(($(".dic") as HTMLElement).hidden, true);
+  } finally {
+    delete (window as any).webkitSpeechRecognition;
+    box.remove();
+  }
+});
+
+test("teclado virtual: aparece no campo em foco, digita com maiúscula e acento, apaga e some", () => {
+  const box = addToPage(`<textarea id="txt"></textarea>`);
+  try {
+    boot(cfg());
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:virtualKeyboard"]'));
+    click($('[data-k="close"]'));
+    assert.equal(($(".vk") as HTMLElement).hidden, true, "sem campo em foco, sem teclado");
+    const txt = document.getElementById("txt") as HTMLTextAreaElement;
+    txt.focus();
+    txt.dispatchEvent(new (window as any).Event("focusin", { bubbles: true }));
+    assert.equal(($(".vk") as HTMLElement).hidden, false);
+    assert.match(document.body.style.getPropertyValue("padding-bottom"), /px$/, "a página ganha espaço para o campo não ficar atrás do teclado");
+    const k = (v: string) => shadow().querySelector(`.vk [data-vk="char"][data-v="${v}"]`);
+    click($('.vk [data-vk="shift"]'));
+    click(k("E"));
+    click(k("u"));
+    click(k(" "));
+    click(k("ç"));
+    click(k("á"));
+    assert.equal(txt.value, "Eu çá", "Shift vale só para a próxima letra");
+    click($('.vk [data-vk="back"]'));
+    click($('.vk [data-vk="enter"]'));
+    assert.equal(txt.value, "Eu ç\n", "Enter numa área de texto é nova linha");
+    // foco num botão da página: o teclado some
+    (document.querySelector("a") as HTMLElement).focus();
+    document.querySelector("a")!.dispatchEvent(new (window as any).Event("focusin", { bubbles: true }));
+    assert.equal(($(".vk") as HTMLElement).hidden, true);
+    assert.equal(document.body.style.getPropertyValue("padding-bottom"), "", "espaço devolvido ao esconder");
+  } finally {
+    box.remove();
+  }
+});
+
+test("leitura sem distrações: só o texto principal, como texto; tema escuro por padrão; Esc fecha", async () => {
+  const box = addToPage(`<nav><p>Menu do site</p></nav><ul><li>Carvão</li><li>Ferro <b>fundido</b></li></ul><p>Texto com <img src="x" onerror="alert(1)"> nada</p>`);
+  try {
+    boot(cfg());
+    click($('[data-a="open"]'));
+    click($('[data-k="act:readerView"]'));
+    const rv = $(".rv")!;
+    assert.equal(rv.getAttribute("role"), "dialog");
+    assert.ok(rv.classList.contains("rv-dark"), "escuro por padrão");
+    assert.equal($(".rv-title")!.textContent, "Revolução Industrial");
+    const text = $(".rv-doc")!.textContent!;
+    assert.match(text, /As máquinas a vapor mudaram o trabalho\./);
+    assert.match(text, /Ferro fundido/);
+    assert.doesNotMatch(text, /Menu do site/, "menus ficam de fora");
+    assert.equal($(".rv-doc")!.querySelector("[onerror]"), null, "nada do HTML do site entra na janela");
+    click($('.rv [data-r="theme"][data-v="sepia"]'));
+    assert.ok($(".rv")!.classList.contains("rv-sepia"));
+    click($('.rv [data-r="size"][data-d="1"]'));
+    assert.equal($(".rv")!.style.getPropertyValue("--rv-size"), "23px");
+    $(".rv")!.dispatchEvent(new (window as any).KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert.equal($(".rv"), null);
+  } finally {
+    box.remove();
+  }
+});
+
+test("recursos novos desligados no painel da Luumu não aparecem nem agem", () => {
+  const c = normalizeA11yConfig({});
+  c.features.keyNav = false;
+  c.features.readerView = false;
+  boot(publicA11yConfig(c));
+  click($('[data-a="open"]'));
+  assert.equal($('[data-k="sw:keyNav"]'), null);
+  assert.equal($('[data-k="act:readerView"]'), null);
+  // o perfil "Usuário cego" continua, só sem os atalhos
+  click($('[data-k="pf:ouvir"]'));
+  click($('[data-k="close"]'));
+  key("h");
+  assert.notEqual(document.activeElement?.tagName, "H1");
 });

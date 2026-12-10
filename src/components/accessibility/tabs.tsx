@@ -4,6 +4,7 @@ import {
   Accessibility, Bolt, Building2, CaseSensitive, Contrast, Droplet, Eye, Hand, Heading, Keyboard, Link2, Lock, Megaphone,
   Moon, MousePointer2, Palette, Pause, Rows3, ScanFace, ScanLine, SlidersHorizontal, Sparkles, Sun, SunMoon,
   Type, Users, Volume2, ZoomIn, EyeOff, EarOff, Brain, Target, BookOpen, Plug,
+  Command, ListTree, Mic, Grid3x3, Highlighter, TextSearch, Image as ImageIcon, Glasses, BookOpenText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
@@ -27,6 +28,8 @@ export const FEATURE_ICON: Record<string, React.ElementType> = {
   eye: Eye, link: Link2, heading: Heading, cursor: MousePointer2, pause: Pause, keyboard: Keyboard, face: ScanFace, hands: Hand,
   bolt: Bolt, sliders: SlidersHorizontal, zoom: ZoomIn, palette: Palette, moon: Moon,
   eyeOff: EyeOff, earOff: EarOff, brain: Brain, target: Target, book: BookOpen,
+  command: Command, tree: ListTree, mic: Mic, keys: Grid3x3, highlighter: Highlighter, magnify: TextSearch, image: ImageIcon,
+  glasses: Glasses, reader: BookOpenText,
 };
 
 /* ================================================================ Recursos */
@@ -107,7 +110,11 @@ export function FeaturesTab({ config, patch }: { config: A11yConfig; patch: Patc
                       description={f.description}
                       checked={config.features[f.id]}
                       onChange={(v) => setFeature(f.id, v)}
-                      aside={f.id === "faceNav" ? <Badge tone="info" dot={false}>usa a câmera</Badge> : undefined}
+                      aside={
+                        f.id === "faceNav" ? <Badge tone="info" dot={false}>usa a câmera</Badge>
+                        : f.id === "dictation" ? <Badge tone="info" dot={false}>usa o microfone</Badge>
+                        : undefined
+                      }
                     />
                   );
                 })}

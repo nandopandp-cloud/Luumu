@@ -17,9 +17,11 @@ import { matchesAnyGroup, matchesGroup, normalizeGroups, normalizeValue } from "
 import { hostInScope, normalizeScope, scopeDecision, scopeReachesNobody, scopeSummary } from "@/lib/accessibility/scope";
 import { inviteeKey, parseInvitees, parseProfile, userKeyFrom } from "@/lib/accessibility/invitees";
 import { prefsKey, userHashFor, verifyUserHash } from "@/lib/accessibility/verify";
-import { DEFAULT_A11Y_CONFIG, DEFAULT_NUDGE_IMAGE, messageHtml, normalizeA11yConfig, nudgeImageUrl, publicA11yConfig, readableOn, safeImageUrl, librasLogoUrl, librasLook, shade } from "@/lib/accessibility/config";
+import { DEFAULT_A11Y_CONFIG, DEFAULT_NUDGE_IMAGE, messageHtml, normalizeA11yConfig, nudgeImageUrl, publicA11yConfig, readableOn, safeImageUrl, librasLogoUrl, librasLook, shade, accessibleAccent, contrastRatio } from "@/lib/accessibility/config";
 import { externalNudgeMemo, nudgeDue, NUDGE_RETRY_MS, parseNudgeMemo } from "@/lib/accessibility/nudge";
 import { safePersonalizationUrl, vlibrasPersonalizationJson, vlibrasRequestEmail } from "@/lib/accessibility/vlibras";
+import { PREF_FIELDS } from "@/lib/accessibility/integration";
+import { joinSpoken, spokenPunctuation } from "@/sdk/accessibility/dictation";
 
 const allOn = Object.fromEntries(FEATURE_IDS.map((f) => [f, true]));
 
@@ -65,7 +67,7 @@ test("recurso desligado pelo cliente não entra no preset; perfil sem recurso so
 
 test("normalizePrefs descarta valores desconhecidos e limita o tamanho", () => {
   const p = normalizePrefs({ textSize: 99, contrast: "neon", libras: "sim", profiles: ["foco", "xyz", "foco"], spacing: true });
-  assert.equal(p.textSize, 4);
+  assert.equal(p.textSize, 5, "até 200% (último passo)");
   assert.equal(p.contrast, "off");
   assert.equal(p.libras, false);
   assert.equal(p.spacing, true);
@@ -82,8 +84,34 @@ test("posição do botão arrastado: fração da tela, validada; não conta como
 
 test("activeCount conta ajustes ligados, não perfis", () => {
   assert.equal(activeCount(DEFAULT_PREFS), 0);
-  assert.equal(activeCount(toggleProfile(DEFAULT_PREFS, "foco", allOn)), 3);
+  assert.equal(activeCount(toggleProfile(DEFAULT_PREFS, "foco", allOn)), 4, "máscara, guia, animações e destacar conteúdo");
   assert.equal(activeCount({ ...DEFAULT_PREFS, textSize: 2, contrast: "high" }), 2);
+});
+
+test("recursos novos: modo leitura escuro validado, ações fora das preferências e perfis que os usam", () => {
+  assert.equal(normalizePrefs({ darkReading: "night" }).darkReading, "night");
+  assert.equal(normalizePrefs({ darkReading: "neon" }).darkReading, "off");
+  const p = normalizePrefs({ keyNav: true, dictation: true, virtualKeyboard: "sim", highlightHover: true, magnifier: true, altText: true });
+  assert.deepEqual([p.keyNav, p.dictation, p.virtualKeyboard, p.highlightHover, p.magnifier, p.altText], [true, true, false, true, true, true]);
+  // estrutura da página e leitura sem distrações abrem uma janela: não viram preferência
+  for (const id of ["faceNav", "pageStructure", "readerView"]) assert.ok(!(id in DEFAULT_PREFS), id);
+  assert.ok(!PREF_FIELDS.some((f) => ["faceNav", "pageStructure", "readerView"].includes(f.field)));
+  assert.match(PREF_FIELDS.find((f) => f.field === "textSize")!.values, /^0 a 5 \(.*200%\)$/);
+  assert.equal(PREF_FIELDS.find((f) => f.field === "darkReading")!.values, '"off" | "dim" | "night"');
+  // perfis: cego ganha os atalhos; motor, o falar e preencher; TDAH, o destaque do conteúdo
+  assert.equal(toggleProfile(DEFAULT_PREFS, "ouvir", allOn).keyNav, true);
+  assert.equal(toggleProfile(DEFAULT_PREFS, "ritmo", allOn).dictation, true);
+  assert.equal(toggleProfile(DEFAULT_PREFS, "foco", allOn).highlightHover, true);
+  assert.equal(toggleProfile(DEFAULT_PREFS, "ritmo", { ...allOn, dictation: false }).dictation, false, "recurso desligado pelo cliente fica fora");
+});
+
+test("falar e preencher: pontuação falada vira sinal e o trecho se junta ao texto do campo", () => {
+  assert.equal(spokenPunctuation("olá vírgula tudo bem ponto de interrogação"), "olá, tudo bem?");
+  assert.equal(spokenPunctuation("primeira ponto final segunda dois pontos fim"), "primeira. segunda: fim");
+  assert.equal(joinSpoken("", "a revolução"), "A revolução", "começo do campo: maiúscula");
+  assert.equal(joinSpoken("Era uma vez", "um rei"), " um rei", "meio da frase: espaço antes");
+  assert.equal(joinSpoken("Fim.", "depois"), " Depois", "frase nova depois do ponto");
+  assert.equal(joinSpoken("Olá", ", tudo bem"), ", tudo bem", "pontuação não ganha espaço antes");
 });
 
 test("correção de daltonismo mantém cinzas (cada linha soma 1) e alfa intacto", () => {
@@ -380,4 +408,15 @@ test("endereço de personalização: só https terminado em .json", () => {
   assert.equal(safePersonalizationUrl("https://x.com/p.js"), "");
   assert.equal(safePersonalizationUrl('https://x.com/a.json" onload="x'), "");
   assert.equal(safePersonalizationUrl("javascript:alert(1)//.json"), "");
+});
+
+test("cor de destaque do painel: ajustada só quando não chega a 4,5:1 com o fundo", () => {
+  // cores que já passam voltam intactas (inclusive as padrão da Luumu)
+  assert.equal(accessibleAccent("#4F46E5", false), "#4F46E5");
+  assert.equal(accessibleAccent("#6B2BD9", false), "#6B2BD9");
+  for (const c of ["#22D3EE", "#F59E0B", "#FACC15", "#FFFFFF"]) {
+    assert.ok(contrastRatio(accessibleAccent(c, false), "#FFFFFF") >= 4.5, `${c} no tema claro`);
+    assert.ok(contrastRatio(accessibleAccent(c, true), "#0F172A") >= 4.5, `${c} no tema escuro`);
+  }
+  assert.equal(Math.round(contrastRatio("#000000", "#FFFFFF")), 21);
 });

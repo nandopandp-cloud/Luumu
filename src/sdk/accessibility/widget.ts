@@ -22,9 +22,11 @@ import {
   activeCount,
   COLOR_BLIND_OPTIONS,
   CONTRAST_OPTIONS,
+  DARK_READING_OPTIONS,
   DEFAULT_PREFS,
   FEATURE_GROUPS,
   FEATURES,
+  isActionFeature,
   NUDGE_PROFILE_ORDER,
   normalizePrefs,
   profileAvailable,
@@ -37,7 +39,7 @@ import {
   type PrefKey,
   type ProfileId,
 } from "../../lib/accessibility/features";
-import { messageHtml, nudgeImageUrl, readableOn, shade, type PublicA11yConfig } from "../../lib/accessibility/config";
+import { accessibleAccent, messageHtml, nudgeImageUrl, readableOn, shade, type PublicA11yConfig } from "../../lib/accessibility/config";
 import { matchesAnyGroup } from "../../lib/accessibility/audience";
 import { scopeDecision } from "../../lib/accessibility/scope";
 import { userKeyFrom } from "../../lib/accessibility/invitees";
@@ -45,9 +47,13 @@ import { normalizeExternalState, prefsDiff, type A11yEvent, type A11yEventType, 
 import { externalNudgeMemo, nudgeDue, parseNudgeMemo, type NudgeMemo } from "../../lib/accessibility/nudge";
 import { icon } from "./icons";
 import { WIDGET_CSS } from "./styles";
-import { createPageEffects, type PageEffects } from "./page-effects";
+import { createPageEffects, readableBlocks, type PageEffects } from "./page-effects";
 import { createLibras, type Libras } from "./libras";
 import { createFaceNav, type FaceNav } from "./face-nav";
+import { createPageTools, type PageTools } from "./page-tools";
+import { createDictation, type Dictation } from "./dictation";
+import { createVirtualKeyboard, type VirtualKeyboard } from "./virtual-keyboard";
+import { createReaderView, type ReaderView } from "./reader-view";
 
 export interface A11yBootConfig {
   api: string;
@@ -87,13 +93,17 @@ const SELECT_FEATURES: Partial<Record<FeatureId, { key: PrefKey; options: { valu
   contrast: { key: "contrast", options: CONTRAST_OPTIONS },
   saturation: { key: "saturation", options: SATURATION_OPTIONS },
   colorBlind: { key: "colorBlind", options: COLOR_BLIND_OPTIONS },
+  darkReading: { key: "darkReading", options: DARK_READING_OPTIONS },
 };
-const FEMININE: Partial<Record<FeatureId, true>> = { readingMask: true, legibleFont: true, saturation: true, focusRing: true, faceNav: true, libras: true };
+const FEMININE: Partial<Record<FeatureId, true>> = { readingMask: true, legibleFont: true, saturation: true, focusRing: true, faceNav: true, libras: true, keyNav: true };
 const VERBAL: Partial<Record<FeatureId, [string, string]>> = {
   highlightLinks: ["Links destacados", "Links sem destaque"],
   highlightHeadings: ["Títulos destacados", "Títulos sem destaque"],
   stopAnimations: ["Animações pausadas", "Animações liberadas"],
+  highlightHover: ["Conteúdo em destaque", "Conteúdo sem destaque"],
 };
+/** Ações (abrem uma janela, não ficam ligadas): o texto do botão da linha no painel. */
+const ACTION_LABEL: Partial<Record<FeatureId, string>> = { pageStructure: "Ver estrutura", readerView: "Abrir leitura" };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -117,6 +127,10 @@ function createWidget(): A11yWidget {
   let effects: PageEffects;
   let libras: Libras;
   let face: FaceNav;
+  let tools: PageTools;
+  let dictation: Dictation;
+  let vkb: VirtualKeyboard;
+  let reader: ReaderView;
   let prefs: A11yPrefs = { ...DEFAULT_PREFS };
   // quando o estudante mudou as escolhas pela última vez (decide quem vence na sincronização)
   let prefsAt = 0;
@@ -402,7 +416,7 @@ function createWidget(): A11yWidget {
   function effective(p: A11yPrefs): A11yPrefs {
     const out = { ...p };
     for (const f of FEATURES) {
-      if (enabled(f.id) || f.id === "faceNav") continue;
+      if (enabled(f.id) || isActionFeature(f.id)) continue;
       (out as unknown as Record<string, unknown>)[f.id] = DEFAULT_PREFS[f.id as PrefKey];
     }
     return out;
@@ -420,6 +434,30 @@ function createWidget(): A11yWidget {
     synth.speak(u);
   }
 
+  /** Lê os textos da página em sequência (fila do speechSynthesis). */
+  function readPage() {
+    readTexts(readableBlocks());
+  }
+  /** Lê os textos em sequência; null para a leitura. */
+  function readTexts(blocks: string[] | null) {
+    const synth = window.speechSynthesis;
+    if (!blocks) {
+      synth?.cancel();
+      return;
+    }
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") return toast("Este navegador não tem leitor de voz.");
+    if (!blocks.length) return toast("Não encontrei texto para ler nesta página.");
+    synth.cancel();
+    const voice = synth.getVoices().find((v) => /^pt(-|_)BR/i.test(v.lang)) || synth.getVoices().find((v) => /^pt/i.test(v.lang));
+    for (const text of blocks) {
+      const u = new SpeechSynthesisUtterance(text.slice(0, 2000));
+      u.lang = "pt-BR";
+      if (voice) u.voice = voice;
+      synth.speak(u);
+    }
+    toast("Lendo a página. Para parar, use “Parar leitura”.");
+  }
+
   function applyAll() {
     // fora do escopo de ativação o plugin não existe para este estudante: página intacta
     const eff = inScope ? effective(prefs) : { ...DEFAULT_PREFS };
@@ -430,15 +468,23 @@ function createWidget(): A11yWidget {
     if (!eff.textReader) window.speechSynthesis?.cancel();
     if (eff.libras && !libras.visible) libras.show();
     if (!eff.libras && libras.visible) libras.hide();
+    tools.apply({ keyNav: eff.keyNav, highlightHover: eff.highlightHover, magnifier: eff.magnifier, altText: eff.altText });
+    dictation.set(eff.dictation);
+    vkb.set(eff.virtualKeyboard);
+    if (!inScope || !enabled("readerView")) reader.close();
     rootEl.classList.toggle("legible", eff.legibleFont);
+    // o próprio painel segue o Espaçamento e o Pausar animações (NBR 17225 5.12.1–5.12.4)
+    rootEl.classList.toggle("spacing", eff.spacing);
+    rootEl.classList.toggle("still", eff.stopAnimations);
     renderLauncher();
     if (panelOpen) renderPanel(true);
   }
 
   /* ---------------- tema ---------------- */
   function applyTheme() {
-    const acc = cfg.brand.accent;
     const dark = cfg.brand.theme === "dark" || (cfg.brand.theme === "auto" && !!darkQuery?.matches);
+    // a cor da marca, ajustada só se não tiver 4,5:1 com o fundo do painel (ver accessibleAccent)
+    const acc = accessibleAccent(cfg.brand.accent, dark);
     rootEl.classList.toggle("dark", dark);
     rootEl.style.setProperty("--acc", acc);
     rootEl.style.setProperty("--acc-ink", readableOn(acc));
@@ -492,9 +538,14 @@ function createWidget(): A11yWidget {
     };
     container.addEventListener("keydown", onKey);
     if (initial && !preview()) setTimeout(() => (focusSelf ? container : focusables()[0] ?? container).focus?.(), 30);
+    // o launcher é redesenhado ao abrir/fechar: guarda QUAL botão tinha o foco para achar o novo
+    const beforeAction = before?.dataset?.a ?? null;
     return (restore = true) => {
       container.removeEventListener("keydown", onKey);
-      if (restore && !preview()) before?.focus?.();
+      if (!restore || preview()) return;
+      if (before?.isConnected) return before.focus?.();
+      const twin = beforeAction ? (launcher.querySelector(`[data-a="${beforeAction}"]`) as HTMLElement | null) : null;
+      twin?.focus();
     };
   }
 
@@ -525,6 +576,26 @@ function createWidget(): A11yWidget {
       .join(";");
   }
 
+  /*
+    Foco não encoberto (WCAG 2.4.11 / NBR 5.1.3): se um elemento da PÁGINA recebe foco embaixo do
+    botão flutuante, o botão fica quase transparente e deixa passar o ponteiro até o foco sair dali.
+  */
+  let yielding = false;
+  function onPageFocus(e: Event) {
+    const t = e.target as Element | null;
+    const main = launcher?.querySelector(".lb-main") as HTMLElement | null;
+    let cover = false;
+    if (t && main && t !== hostEl && !t.closest?.(`[${UI_ATTR}]`) && t.getBoundingClientRect) {
+      const a = t.getBoundingClientRect();
+      const b = main.getBoundingClientRect();
+      cover = a.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }
+    if (cover !== yielding) {
+      yielding = cover;
+      launcher.classList.toggle("yield", cover);
+    }
+  }
+
   /* ---------------- posição do botão (arrastável) ---------------- */
   const EDGE = 8;
   const clamp = (n: number, a: number, b: number) => Math.min(Math.max(n, a), Math.max(a, b));
@@ -540,7 +611,7 @@ function createWidget(): A11yWidget {
   function placeLauncher() {
     const p = dragAllowed() ? prefs.launcherPos : null;
     const labels = cfg.launcher.showLabels ? " labels" : "";
-    const drag = launcher.classList.contains("dragging") ? " dragging" : "";
+    const drag = `${launcher.classList.contains("dragging") ? " dragging" : ""}${yielding ? " yield" : ""}`;
     if (!p) {
       const pos = cfg.launcher.position;
       const left = pos.endsWith("left");
@@ -620,6 +691,23 @@ function createWidget(): A11yWidget {
     setTimeout(() => (suppressClick = false), 350);
     saveLauncherPos(d.cx, d.cy);
   }
+  /*
+    Conteúdo que aparece no foco/mouse (WCAG 1.4.13 / NBR 5.1.9): Esc esconde as dicas e os
+    atalhos da cápsula sem tirar o foco nem o mouse do lugar. Voltam quando o mouse sai e entra
+    de novo, ou quando o foco sai do botão.
+  */
+  function onEscape(e: KeyboardEvent) {
+    if (e.key !== "Escape" || panelOpen || nudgeEl || !launcher) return;
+    const focusIn = !!hostEl?.shadowRoot?.activeElement && launcher.contains(hostEl.shadowRoot.activeElement);
+    if (!focusIn && !launcher.matches(":hover")) return;
+    launcher.classList.add("calm");
+    if (focusIn && (hostEl!.shadowRoot!.activeElement as HTMLElement).classList.contains("lb-x")) (launcher.querySelector(".lb-main") as HTMLElement | null)?.focus();
+  }
+  const uncalm = () => launcher?.classList.remove("calm");
+  function onLauncherFocusOut(e: FocusEvent) {
+    if (!launcher.contains(e.relatedTarget as Node | null)) uncalm();
+  }
+
   // teclado: Shift + setas movem o botão principal
   function onLauncherKey(e: KeyboardEvent) {
     if (!dragAllowed() || !e.shiftKey || !(e.target as Element).closest?.(".lb-main")) return;
@@ -648,8 +736,8 @@ function createWidget(): A11yWidget {
     if (enabled("faceNav") && cfg.launcher.faceShortcut) extras.push(extra("face", "Navegação por rosto", "face", face.active));
     launcher.innerHTML = `<div class="lb-pill">
       ${extras.length ? `<div class="lb-more"><div class="lb-more-in">${extras.join("")}</div></div>` : ""}
-      <button type="button" class="lb lb-main${panelOpen ? " on" : ""}" data-a="open" aria-haspopup="dialog" aria-expanded="${panelOpen}" aria-label="${esc(cfg.launcher.label)}${count ? `, ${count} ${count === 1 ? "ajuste ativo" : "ajustes ativos"}` : ""}"${dragAllowed() ? ` aria-describedby="lu-lb-hint" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"` : ""}>
-        ${icon("access", 32, 2.6)}<span class="lb-label" aria-hidden="true">${esc(cfg.launcher.label)}${dragAllowed() ? "<small>Arraste para mover</small>" : ""}</span>${count ? `<span class="lb-badge" aria-hidden="true">${count}</span>` : ""}</button>
+      <button type="button" class="lb lb-main${panelOpen ? " on" : ""}" data-a="open" aria-haspopup="dialog" aria-expanded="${panelOpen}" aria-label="${esc(cfg.launcher.label)}${count ? `, ${count} ${count === 1 ? "ajuste ativo" : "ajustes ativos"}` : ""}${dragAllowed() ? ". Arraste para mover" : ""}"${dragAllowed() ? ` aria-describedby="lu-lb-hint" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"` : ""}>
+        ${icon("access", 32, 2.6)}<span class="lb-label" aria-hidden="true">${esc(cfg.launcher.label)}${dragAllowed() ? " <small>Arraste para mover</small>" : ""}</span>${count ? `<span class="lb-badge" aria-hidden="true">${count}</span>` : ""}</button>
     </div>${dragAllowed() ? `<span class="sr" id="lu-lb-hint">Para mover o botão, arraste ou use Shift e as setas.</span>` : ""}`;
     placeLauncher();
   }
@@ -658,21 +746,28 @@ function createWidget(): A11yWidget {
   // cartões do convite usam os ícones do layout de referência do convite
   const NUDGE_ICON: Partial<Record<ProfileId, string>> = { foco: "bolt", leitura: "eye", ritmo: "sliders", visao: "zoom", calma: "moon", cores: "palette", ouvir: "speaker", libras: "hands" };
 
-  // Contraste, saturação e daltonismo: a chave liga a variação mais comum; as outras aparecem abaixo
-  const SELECT_ON: Partial<Record<FeatureId, string>> = { contrast: "high", saturation: "low", colorBlind: "deutan" };
+  // Contraste, saturação, daltonismo e modo leitura escuro: a chave liga a variação mais comum; as outras aparecem abaixo
+  const SELECT_ON: Partial<Record<FeatureId, string>> = { contrast: "high", saturation: "low", colorBlind: "deutan", darkReading: "dim" };
+
+  /** Contraste e modo leitura escuro são dois temas de cores: ligar um desliga o outro. */
+  function exclusiveColors(next: A11yPrefs, changed: PrefKey): A11yPrefs {
+    if (changed === "contrast" && next.contrast !== "off") return { ...next, darkReading: "off" };
+    if (changed === "darkReading" && next.darkReading !== "off") return { ...next, contrast: "off" };
+    return next;
+  }
 
   function rowFor(id: FeatureId, eff: A11yPrefs): string {
     const f = FEATURES.find((x) => x.id === id)!;
     const lab = `lb-${id}`;
     const head = (desc: string, live = false) =>
       `<span class="tile" aria-hidden="true">${icon(f.icon, 24, 2)}</span><span class="row-div" aria-hidden="true"></span>
-        <div class="txt"><b id="${lab}">${esc(f.label)}</b><span${live ? ' aria-live="polite"' : ""}>${esc(desc)}</span></div>`;
+        <div class="txt"><strong id="${lab}">${esc(f.label)}</strong><span${live ? ' aria-live="polite"' : ""}>${esc(desc)}</span></div>`;
     if (id === "textSize") {
       const i = eff.textSize;
       return `<div class="row${i > 0 ? " on" : ""}">${head(`${f.description} · ${TEXT_SIZES[i]}%`, true)}
         <div class="stepper" role="group" aria-labelledby="${lab}">
-          <button type="button" data-a="size" data-d="-1" data-k="size-" aria-label="Diminuir texto"${i === 0 ? " disabled" : ""}>A−</button>
-          <button type="button" data-a="size" data-d="1" data-k="size+" aria-label="Aumentar texto"${i === TEXT_SIZES.length - 1 ? " disabled" : ""}>A+</button>
+          <button type="button" data-a="size" data-d="-1" data-k="size-" aria-label="A− Diminuir texto"${i === 0 ? " disabled" : ""}>A−</button>
+          <button type="button" data-a="size" data-d="1" data-k="size+" aria-label="A+ Aumentar texto"${i === TEXT_SIZES.length - 1 ? " disabled" : ""}>A+</button>
         </div></div>`;
     }
     const select = SELECT_FEATURES[id];
@@ -689,9 +784,42 @@ function createWidget(): A11yWidget {
           )
           .join("")}</div>` : ""}</div>`;
     }
+    const action = ACTION_LABEL[id];
+    if (action) {
+      return `<div class="row" data-row="${id}">${head(f.description)}
+        <button type="button" class="act" aria-haspopup="dialog" aria-describedby="${lab}" data-a="toggle" data-id="${id}" data-k="act:${id}">${esc(action)}</button></div>`;
+    }
     const on = id === "faceNav" ? face.active : !!eff[id as PrefKey];
+    // leitor ligado: "Ler a página" faz pelo teclado o que o clique em cada texto faz
+    const extra =
+      id === "textReader" && on
+        ? `<div class="chips"><button type="button" class="chip" data-a="readall" data-k="readall">▶ Ler a página</button><button type="button" class="chip" data-a="stopread" data-k="stopread">■ Parar leitura</button></div>`
+        : id === "keyNav" && on
+          ? `<div class="chips"><button type="button" class="chip" data-a="shortcuts" data-k="shortcuts" aria-haspopup="dialog">Ver os atalhos</button></div>`
+          : "";
     return `<div class="row${on ? " on" : ""}" data-row="${id}">${head(f.description)}
-      <button type="button" class="sw" role="switch" aria-checked="${on}" aria-labelledby="${lab}" data-a="toggle" data-id="${id}" data-k="sw:${id}"></button></div>`;
+      <button type="button" class="sw" role="switch" aria-checked="${on}" aria-labelledby="${lab}" data-a="toggle" data-id="${id}" data-k="sw:${id}"></button>${extra}</div>`;
+  }
+
+  /** Mover o botão com um clique (alternativa ao arrastar): os quatro cantos da tela. */
+  const CORNERS: { id: string; label: string; short: string }[] = [
+    { id: "tl", label: "canto superior esquerdo", short: "↖ Superior esquerdo" },
+    { id: "tr", label: "canto superior direito", short: "↗ Superior direito" },
+    { id: "bl", label: "canto inferior esquerdo", short: "↙ Inferior esquerdo" },
+    { id: "br", label: "canto inferior direito", short: "↘ Inferior direito" },
+  ];
+  function positionRow(): string {
+    return `<div class="row row-static" role="group" aria-labelledby="lb-pos"><span class="tile" aria-hidden="true">${icon("cursor", 24, 2)}</span><span class="row-div" aria-hidden="true"></span>
+      <div class="txt"><strong id="lb-pos">Posição do botão</strong><span>Leve o botão de acessibilidade para outro canto da tela</span></div>
+      <div class="chips corners">${CORNERS.map((c) => `<button type="button" class="chip" data-a="corner" data-v="${c.id}" data-k="corner:${c.id}" aria-label="Mover o botão para o ${c.label}">${c.short}</button>`).join("")}</div></div>`;
+  }
+  function moveToCorner(id: string) {
+    const half = mainHalf();
+    const gap = 20 + half;
+    const x = id.endsWith("l") ? gap : innerWidth - gap;
+    const y = id.startsWith("t") ? gap : innerHeight - Math.max(gap, cfg.launcher.offset + half);
+    saveLauncherPos(x, y);
+    toast(`Botão movido para o ${CORNERS.find((c) => c.id === id)!.label}`);
   }
 
   function renderPanel(keepFocus = false) {
@@ -709,32 +837,33 @@ function createWidget(): A11yWidget {
           .map((id) => {
             const p = profileInfo(id);
             const on = prefs.profiles.includes(id);
-            return `<button type="button" class="prof" aria-pressed="${on}" data-a="profile" data-id="${id}" data-k="pf:${id}"><span class="ck" aria-hidden="true">${icon("check", 12, 3.4)}</span><span class="pi" aria-hidden="true">${icon(p.icon, 24, 2)}</span><b>${esc(p.label)}</b><span class="pd">${esc(p.description)}</span></button>`;
+            return `<button type="button" class="prof" aria-pressed="${on}" data-a="profile" data-id="${id}" data-k="pf:${id}"><span class="ck" aria-hidden="true">${icon("check", 12, 3.4)}</span><span class="pi" aria-hidden="true">${icon(p.icon, 24, 2)}</span><strong>${esc(p.label)}</strong><span class="pd">${esc(p.description)}</span></button>`;
           })
           .join("")}</div></section>`
       : "";
     const groups = FEATURE_GROUPS.map((g) => {
       const rows = FEATURES.filter((f) => f.group === g.id && enabled(f.id)).map((f) => rowFor(f.id, eff));
+      if (g.id === "navegacao" && dragAllowed()) rows.push(positionRow());
       return rows.length
         ? `<section class="sec sec-${g.id}" aria-labelledby="lu-sec-${g.id}"><h3 class="sec-t" id="lu-sec-${g.id}"><span class="sec-i" aria-hidden="true">${icon(g.icon, 22, 2)}</span>${esc(g.label)}</h3>${rows.join("")}</section>`
         : "";
     }).join("");
     panel.className = `panel${side() === "left" ? " left" : ""}${panelOpen ? " open" : ""}`;
     panel.innerHTML = `
-<header class="p-head">
+<div class="p-head">
   <svg class="p-wave" viewBox="0 0 240 140" preserveAspectRatio="none" aria-hidden="true"><path d="M70 140C112 112 132 52 240 30V140Z" fill="currentColor" opacity=".55"/><path d="M118 140C150 118 175 84 240 74V140Z" fill="currentColor"/></svg>
   <span class="p-logo">${logo ? `<img src="${esc(logo)}" alt="">` : icon("access", 34, 2.4)}</span>
   <div class="p-hd"><h2 class="p-title" id="lu-a11y-title">${esc(cfg.brand.title)}</h2>${cfg.brand.subtitle ? `<p class="p-sub">${esc(cfg.brand.subtitle)}</p>` : ""}</div>
   <button type="button" class="x" data-a="close" data-k="close" aria-label="Fechar">${icon("close", 22, 2.4)}</button>
-</header>
+</div>
 <div class="p-body">
   ${profileSec}
   ${groups || `<p class="empty">Nenhum recurso disponível.</p>`}
 </div>
-<footer class="p-foot">
+<div class="p-foot">
   <button type="button" class="btn ghost" data-a="reset" data-k="reset">${icon("reset", 20, 2.2)}<span>Restaurar padrão</span></button>
   <button type="button" class="btn primary" data-a="close" data-k="done">${icon("checkCircle", 20, 2.2)}<span>Pronto</span></button>
-</footer>
+</div>
 <div class="powered">Acessibilidade por Luumu</div>`;
     const nb = panel.querySelector(".p-body") as HTMLElement;
     nb.scrollTop = scroll;
@@ -756,9 +885,10 @@ function createWidget(): A11yWidget {
     panelOpen = false;
     panel.classList.remove("open");
     scrim.classList.remove("open");
+    // redesenha o launcher ANTES de devolver o foco: o botão que recebe o foco é o novo
+    renderLauncher();
     releasePanelTrap?.();
     releasePanelTrap = null;
-    renderLauncher();
   }
 
   function setPrefs(next: A11yPrefs) {
@@ -810,6 +940,13 @@ function createWidget(): A11yWidget {
     if (t === scrim) return closePanel();
     const btn = t.closest("[data-a]") as HTMLElement | null;
     const row = t.closest("[data-row]") as HTMLElement | null;
+    if (btn?.dataset.a === "corner") return moveToCorner(btn.dataset.v!);
+    if (btn?.dataset.a === "readall") return readPage();
+    if (btn?.dataset.a === "shortcuts") return tools.openShortcuts();
+    if (btn?.dataset.a === "stopread") {
+      window.speechSynthesis?.cancel();
+      return toast("Leitura interrompida");
+    }
     // clicar no texto da linha também liga/desliga (a chave continua sendo o controle)
     const a = btn?.dataset.a ?? (row ? "toggle" : null);
     const id = (btn?.dataset.id ?? row?.dataset.row) as FeatureId | ProfileId | undefined;
@@ -833,13 +970,16 @@ function createWidget(): A11yWidget {
       case "size": {
         const d = Number(btn!.dataset.d);
         const size = Math.min(TEXT_SIZES.length - 1, Math.max(0, prefs.textSize + d));
-        if (size !== prefs.textSize) setPrefs({ ...prefs, textSize: size });
+        if (size !== prefs.textSize) {
+          setPrefs({ ...prefs, textSize: size });
+          toast(`Tamanho do texto: ${TEXT_SIZES[size]}%`);
+        }
         return;
       }
       case "choose": {
         const sel = SELECT_FEATURES[id as FeatureId]!;
         const v = btn!.dataset.v!;
-        setPrefs({ ...prefs, [sel.key]: v } as A11yPrefs);
+        setPrefs(exclusiveColors({ ...prefs, [sel.key]: v } as A11yPrefs, sel.key));
         const label = sel.options.find((o) => o.value === v)!.label;
         return toast(`${FEATURES.find((f) => f.id === id)!.label}: ${label}`);
       }
@@ -853,10 +993,12 @@ function createWidget(): A11yWidget {
           }
           return;
         }
+        if (fid === "pageStructure") return tools.openStructure();
+        if (fid === "readerView") return reader.open();
         const sel = SELECT_FEATURES[fid];
         if (sel) {
           const on = effective(prefs)[sel.key] === "off";
-          setPrefs({ ...prefs, [sel.key]: on ? SELECT_ON[fid] : "off" } as A11yPrefs);
+          setPrefs(exclusiveColors({ ...prefs, [sel.key]: on ? SELECT_ON[fid] : "off" } as A11yPrefs, sel.key));
           return toast(toastText(fid, on));
         }
         const on = !effective(prefs)[fid as PrefKey];
@@ -871,6 +1013,7 @@ function createWidget(): A11yWidget {
       }
       case "reset":
         if (face.active) face.stop();
+        reader.close();
         setPrefs({ ...DEFAULT_PREFS });
         return toast("Configurações restauradas");
     }
@@ -937,7 +1080,7 @@ function createWidget(): A11yWidget {
     ${cards.length ? `<ul class="n-cards" aria-label="Recursos que serão ativados">${cards
       .map((id) => {
         const p = profileInfo(id);
-        return `<li class="n-card on" data-id="${id}" title="${esc(p.description)}"><span class="n-ck" aria-hidden="true">${icon("check", 12, 3.4)}</span><span aria-hidden="true">${icon(NUDGE_ICON[id] ?? p.icon, 30, 2.2)}</span><b>${esc(p.nudgeLabel)}</b></li>`;
+        return `<li class="n-card on" data-id="${id}" title="${esc(p.description)}"><span class="n-ck" aria-hidden="true">${icon("check", 12, 3.4)}</span><span aria-hidden="true">${icon(NUDGE_ICON[id] ?? p.icon, 30, 2.2)}</span><strong>${esc(p.nudgeLabel)}</strong></li>`;
       })
       .join("")}</ul>` : ""}
   </div>
@@ -1054,20 +1197,31 @@ function createWidget(): A11yWidget {
     shadow.innerHTML = `<style>${WIDGET_CSS}</style>`;
     rootEl = document.createElement("div");
     rootEl.className = "root";
+    // o widget fala português mesmo num site em outro idioma (WCAG 3.1.2 / NBR 5.13.3)
+    rootEl.setAttribute("lang", "pt-BR");
     shadow.appendChild(rootEl);
     launcher = document.createElement("div");
     launcher.setAttribute("role", "region");
     launcher.setAttribute("aria-label", "Recursos de acessibilidade");
     scrim = document.createElement("div");
     scrim.className = "scrim";
-    panel = document.createElement("aside");
+    panel = document.createElement("div");
     panel.className = "panel";
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
     panel.setAttribute("aria-labelledby", "lu-a11y-title");
     panel.tabIndex = -1;
     panel.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closePanel();
+      if (e.key === "Escape") return closePanel();
+      // grupo de opções (radiogroup): setas escolhem a anterior/próxima, como no padrão ARIA
+      const t = hostEl?.shadowRoot?.activeElement as HTMLElement | null;
+      const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!dir || t?.getAttribute("role") !== "radio") return;
+      const radios = Array.from(t.parentElement!.querySelectorAll<HTMLElement>('[role="radio"]'));
+      const next = radios[(radios.indexOf(t) + dir + radios.length) % radios.length];
+      e.preventDefault();
+      next.click();
+      (panel.querySelector(`[data-k="${next.dataset.k}"]`) as HTMLElement | null)?.focus();
     });
     toastEl = document.createElement("div");
     toastEl.className = "toast";
@@ -1080,10 +1234,14 @@ function createWidget(): A11yWidget {
     launcher.addEventListener("pointerup", onDragEnd);
     launcher.addEventListener("pointercancel", onDragEnd);
     launcher.addEventListener("keydown", onLauncherKey);
+    launcher.addEventListener("pointerleave", uncalm);
+    launcher.addEventListener("focusout", onLauncherFocusOut);
+    document.addEventListener("keydown", onEscape, true);
+    document.addEventListener("focusin", onPageFocus, true);
     window.addEventListener("resize", placeLauncher);
     (document.body || document.documentElement).appendChild(hostEl);
 
-    effects = createPageEffects(rootEl, cfg.brand.accent);
+    effects = createPageEffects(rootEl, accessibleAccent(cfg.brand.accent, false));
     libras = createLibras(cfg, side(), {
       // o estudante fechou pelo próprio VLibras
       onClosed: () => setPrefs({ ...prefs, libras: false }),
@@ -1101,6 +1259,10 @@ function createWidget(): A11yWidget {
         if (panelOpen) renderPanel(true);
       },
     });
+    tools = createPageTools(rootEl, { announce: toast, trapFocus, beforeDialog: closePanel });
+    dictation = createDictation(rootEl, { toast });
+    vkb = createVirtualKeyboard(rootEl);
+    reader = createReaderView(rootEl, { trapFocus, beforeOpen: closePanel, read: readTexts, announce: toast });
     window.addEventListener("pagehide", flushPending);
     document.addEventListener("visibilitychange", onHidden);
     try {
@@ -1135,7 +1297,7 @@ function createWidget(): A11yWidget {
       cfg = config;
       void decideScope();
       applyTheme();
-      effects.setAccent(cfg.brand.accent);
+      effects.setAccent(accessibleAccent(cfg.brand.accent, false));
       libras.update(cfg, side());
       face.setSide(side());
       if (nudgeEl) {
@@ -1218,11 +1380,17 @@ function createWidget(): A11yWidget {
       flushPending();
       window.removeEventListener("pagehide", flushPending);
       window.removeEventListener("resize", placeLauncher);
+      document.removeEventListener("keydown", onEscape, true);
+      document.removeEventListener("focusin", onPageFocus, true);
       document.removeEventListener("visibilitychange", onHidden);
       closePanel();
       closeNudge();
       face?.destroy();
       libras?.destroy();
+      tools?.destroy();
+      dictation?.destroy();
+      vkb?.destroy();
+      reader?.destroy();
       effects?.destroy();
       window.speechSynthesis?.cancel();
       for (const k of Object.keys(memory)) delete memory[k];

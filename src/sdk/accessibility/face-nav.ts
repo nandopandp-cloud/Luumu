@@ -91,9 +91,9 @@ export function createFaceNav(
   <h2 class="m-title" id="fn-t">Navegue usando o rosto</h2>
   <p class="m-text">Use a câmera para controlar o cursor com movimentos da cabeça, sem precisar do mouse.</p>
   <div class="steps">
-    <div class="step"><i>${icon("move", 20)}</i>Mova a cabeça devagar para levar o cursor até onde quiser.</div>
-    <div class="step"><i>${icon("click", 20)}</i>Para clicar, pare sobre o botão por um instante ou abra a boca.</div>
-    <div class="step"><i>${icon("updown", 20)}</i>Leve o cursor até a borda de cima ou de baixo para rolar a página.</div>
+    <div class="step"><span class="si" aria-hidden="true">${icon("move", 20)}</span>Mova a cabeça devagar para levar o cursor até onde quiser.</div>
+    <div class="step"><span class="si" aria-hidden="true">${icon("click", 20)}</span>Para clicar, pare sobre o botão por um instante ou abra a boca.</div>
+    <div class="step"><span class="si" aria-hidden="true">${icon("updown", 20)}</span>Leve o cursor até a borda de cima ou de baixo para rolar a página.</div>
   </div>
   <p class="priv">${icon("shield", 20)}<span>A imagem da câmera é processada só no seu dispositivo e não é gravada nem enviada.</span></p>
   <div class="m-actions">
@@ -120,7 +120,7 @@ export function createFaceNav(
     const b = intro?.querySelector('[data-f="start"]') as HTMLButtonElement | null;
     if (b) {
       b.disabled = on;
-      b.innerHTML = on ? `<i class="spin"></i><span>Preparando a câmera…</span>` : `${icon("camera", 20)}<span>Permitir câmera e começar</span>`;
+      b.innerHTML = on ? `<span class="spin" aria-hidden="true"></span><span>Preparando a câmera…</span>` : `${icon("camera", 20)}<span>Permitir câmera e começar</span>`;
     }
   }
 
@@ -167,7 +167,7 @@ export function createFaceNav(
     cam.className = `fn-cam${side === "left" ? " left" : ""}`;
     cam.setAttribute("aria-label", "Câmera da navegação por rosto");
     cam.innerHTML = `<video muted playsinline autoplay></video>
-<div class="fn-bar"><span><i class="dot"></i>Rosto</span><button type="button" data-f="recal">Centralizar</button><button type="button" data-f="stop">Parar</button></div>`;
+<div class="fn-bar"><span><span class="dot" aria-hidden="true"></span>Rosto</span><button type="button" data-f="recal">Centralizar</button><button type="button" data-f="stop">Parar</button></div>`;
     cam.addEventListener("click", (e) => {
       const a = ((e.target as Element).closest("[data-f]") as HTMLElement | null)?.dataset.f;
       if (a === "stop") stop();

@@ -19,6 +19,8 @@ painel Luumu  /accessibility                         produto do cliente
 └───────────────┬─────────────────┘          │   convite, avisos                │
                 │ saveAccessibilityAction    │ page-effects.ts  efeitos na página│
                 ▼                            │ libras.ts (VLibras) · face-nav.ts│
+                                             │ page-tools.ts · reader-view.ts   │
+                                             │ dictation.ts · virtual-keyboard  │
    accessibility_settings (0044)  ◄── /api/v1/config (recorte público)        │
                                   ◄── /api/v1/accessibility/match (convidados)│
                                   ◄── /api/v1/accessibility/prefs (escolhas)  │
@@ -260,6 +262,10 @@ já estiver enviando o `user_hash`.
   FaceLandmarker, baixado do jsDelivr só quando o estudante aceita). Nenhum quadro sai do
   dispositivo, e a câmera é desligada ao parar ou ao sair da página.
 - **Leitor de texto**: usa a voz do próprio navegador (`speechSynthesis`).
+- **Falar e preencher**: usa o reconhecimento de voz do próprio navegador (Web Speech API). A
+  Luumu não recebe o áudio nem o texto, mas o navegador pode mandar o áudio ao serviço de voz do
+  fabricante (no Chrome, o do Google). Por isso o painel marca o recurso com "usa o microfone".
+  Campos de senha ficam de fora.
 - **Libras**: o texto que o estudante clica vai para o tradutor do VLibras (ver "Libras").
 
 ## Libras (VLibras)
@@ -365,11 +371,53 @@ e `destroy()` devolve a página exatamente como estava. Algumas notas:
 - **Tamanho do texto** escala cada elemento com texto a partir do tamanho original, em px e
   com `!important`. Funciona em sites com px, rem ou em sem compor escalas. Conteúdo novo
   (SPA) refaz a escala, no máximo uma vez por segundo.
-- **Contraste, saturação e daltonismo** viram `filter` no `<html>`: filtro no elemento raiz
+- **Contraste → Alto** é a "primeira folha de contraste" do eMAG 3.1 (4.2), em CSS: fundo
+  `#000`, texto e bordas `#FFF`, links `#FFF333` sublinhados (21:1 no texto). Imagens e mídia
+  ficam de fora. Não é filtro: `contrast()` piorava textos claros sobre cores médias.
+- **Escuro, saturação e daltonismo** viram `filter` no `<html>`: filtro no elemento raiz
   não cria bloco de contenção, então elementos `position: fixed` do site continuam no lugar.
   O modo escuro inverte a página e desfaz a inversão em imagens, vídeos e no próprio widget.
+  Ele não garante contraste mínimo.
+- **Espaçamento** aplica as métricas da WCAG 1.4.12 / NBR 17225 5.12: letras 0,12em, palavras
+  0,16em, entrelinha 1,75 e 2× o tamanho do texto depois de parágrafos. O painel acompanha.
 - **Fonte legível** é Atkinson Hyperlegible (Google Fonts), com Verdana como reserva. Ícones
   de fonte (`i`, `[class*=icon]`, Font Awesome, Material) ficam de fora.
+- **Modo leitura escuro** é um tema escuro em CSS (não a inversão do "Contraste → Escuro"):
+  "Escuro" (grafite `#1C1D22`, texto `#E6E3DC`) e "Noturno" (preto, texto âmbar, menos luz azul,
+  imagens um pouco mais escuras), ambos acima de 7:1. É outro tema de cores: ligar o Contraste
+  desliga o modo leitura escuro, e vice-versa (com os dois vindos de fora, o Contraste vence).
+
+### Navegação, leitura e preenchimento (`page-tools.ts`, `reader-view.ts`, `dictation.ts`, `virtual-keyboard.ts`)
+
+| Recurso | Preferência | O que faz |
+|---|---|---|
+| Navegação por atalhos | `keyNav` | H título, K link, B botão, F campo, R região, M conteúdo principal; Shift volta; `?` lista os atalhos. Não age dentro de campos de texto nem quando o site já usou a tecla (`defaultPrevented`). Anuncia onde chegou ("Título nível 2, 3 de 8: …") |
+| Estrutura da página | — (ação) | janela com títulos (por nível), regiões e links; escolher um leva até ele |
+| Falar e preencher | `dictation` | microfone junto do campo em foco (ou Alt+Shift+F); o texto entra na posição do cursor, com "vírgula", "ponto final", "nova linha" etc. |
+| Teclado virtual | `virtualKeyboard` | teclado em português (ç e acentos, símbolos) no rodapé; funciona com mouse, toque e navegação por rosto. Enquanto aberto, o `<body>` ganha um padding do tamanho do teclado (devolvido ao esconder) |
+| Destacar conteúdo | `highlightHover` | realça o bloco sob o mouse ou o elemento em foco |
+| Ampliador de texto | `magnifier` | balão com o texto sob o mouse (ou do elemento em foco) em letra grande, logo abaixo dele |
+| Texto alternativo | `altText` | balão com o `alt` da imagem; avisa quando a imagem não tem descrição ou é decorativa |
+| Leitura sem distrações | — (ação) | o texto principal (`<main>`/`<article>`) numa janela limpa: escuro, claro ou sépia, tamanho da letra e "Ouvir". Copia só texto (`textContent`), nunca HTML do site |
+
+- Campo de texto: `fields.ts` escreve pelo setter nativo do protótipo e dispara `input`/`change`,
+  para React, Vue e Angular perceberem.
+- "Ações" (`ACTION_FEATURES`: navegação por rosto, estrutura, leitura sem distrações) não viram
+  preferência guardada nem campo de `prefs` na integração externa.
+- Perfis que usam os recursos novos: Usuário cego → atalhos; Habilidades motoras → falar e
+  preencher; TDAH → destacar conteúdo.
+- Ainda não entregues (precisam de um serviço externo e de decisão de produto): **Dicionário**
+  (definição da palavra clicada) e **Simplificador de texto** (reescrita por IA).
+
+## Auditoria de acessibilidade
+
+`auditoria-plugin-acessibilidade.pdf` (dez/2026) avalia a interface do plugin item a item
+pela ABNT NBR 17225:2025, WCAG 2.2 A/AA e eMAG 3.1, com axe-core, AMAWeb e medições no
+navegador. `auditoria/html/` guarda o HTML renderizado de cada estado (botão, painel,
+convite, navegação por rosto e a página de teste sem o plugin) para rodar AccessMonitor e
+WAVE à mão. O relatório não certifica o site do cliente: conformidade é da página inteira.
+Ao mudar a interface do widget, confira contraste (texto 4,5:1, controles 3:1), nome
+acessível com o texto visível, foco e teclado, e refaça a auditoria antes de citar o relatório.
 
 ## Ambiente
 

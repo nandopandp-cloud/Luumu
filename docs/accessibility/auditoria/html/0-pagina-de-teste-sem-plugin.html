@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal do Estudante — página de teste da auditoria</title>
+<style>
+  :root{--ink:#1F2340;--brand:#3B2A8F}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+  .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:10}
+  header.top{position:fixed;top:0;left:0;right:0;height:56px;background:var(--brand);color:#fff;display:flex;align-items:center;gap:24px;padding:0 24px;z-index:5}
+  header.top a{color:#fff}
+  main{max-width:860px;margin:0 auto;padding:80px 24px 120px}
+  a{color:#1D4ED8}
+  :focus-visible{outline:3px solid #1D4ED8;outline-offset:2px}
+  label{display:block;font-weight:600;margin-top:12px}
+  input,select{font:inherit;padding:8px;border:1px solid #6B7280;border-radius:6px}
+  button.page{font:inherit;padding:10px 16px;border-radius:8px;border:0;background:#1D4ED8;color:#fff}
+  .samples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+  .samples div{padding:12px;border-radius:6px;font-weight:600}
+  .spin{width:40px;height:40px;background:#1D4ED8;animation:girar 2s linear infinite}
+  @keyframes girar{to{transform:rotate(360deg)}}
+  #js-anim{width:40px;height:40px;background:#B91C1C;position:relative}
+  .corner{position:fixed;right:30px;bottom:40px;font-size:14px}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="top"><strong>Portal do Estudante</strong>
+  <nav aria-label="Principal"><a href="#aulas">Aulas</a> · <a href="#notas">Notas</a> · <a href="#perfil">Perfil</a></nav>
+</header>
+<main id="conteudo">
+  <h1>Bem-vinda, Ana</h1>
+  <p id="p1">Esta é uma página de teste usada na auditoria de acessibilidade do plugin da Luumu. Ela reproduz uma plataforma escolar simples, sem erros de acessibilidade conhecidos, para que qualquer problema encontrado seja atribuído ao plugin.</p>
+  <h2 id="aulas">Próximas aulas</h2>
+  <ul>
+    <li>Matemática — frações equivalentes (<a href="#a1">abrir aula</a>)</li>
+    <li>Língua Portuguesa — interpretação de texto (<a href="#a2">abrir aula</a>)</li>
+  </ul>
+  <h2 id="notas">Notas do bimestre</h2>
+  <table>
+    <caption>Notas por disciplina</caption>
+    <thead><tr><th scope="col">Disciplina</th><th scope="col">Nota</th></tr></thead>
+    <tbody><tr><td>Matemática</td><td>8,5</td></tr><tr><td>Ciências</td><td>9,0</td></tr></tbody>
+  </table>
+  <h2 id="perfil">Seu perfil</h2>
+  <form onsubmit="return false">
+    <label for="nome">Nome</label><input id="nome" value="Ana Souza" autocomplete="name">
+    <label for="turma">Turma</label><select id="turma"><option>7º A</option><option>7º B</option></select>
+    <p><button class="page" type="submit">Salvar</button></p>
+  </form>
+  <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80'%3E%3Crect width='200' height='80' fill='%23F59E0B'/%3E%3Ccircle cx='40' cy='40' r='24' fill='%23DC2626'/%3E%3Crect x='90' y='20' width='90' height='40' fill='%2316A34A'/%3E%3C/svg%3E" alt="Ilustração com um círculo vermelho e um retângulo verde sobre fundo laranja" width="200" height="80"><figcaption>Figura de exemplo</figcaption></figure>
+    <p>Fim da página de teste.</p>
+  <a class="corner" href="#topo">Voltar ao topo</a>
+</main>
+
+
+</body></html>
