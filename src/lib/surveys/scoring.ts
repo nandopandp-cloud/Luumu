@@ -109,9 +109,8 @@ export function computeScore(
 
   // csat + generic: top-box (topo da escala = "satisfeito"). Em escalas de 5 pontos,
   // top-2-box (4 e 5); em outras faixas, as 2 notas mais altas proporcionalmente.
-  const { min, max } = scale;
-  const span = max - min;
-  const topBoxFrom = span <= 4 ? max - 1 : Math.round(max - span * 0.2);
+  const { max } = scale;
+  const topBoxFrom = topBoxStart(scale);
   const satisfied = scores.filter((s) => s >= topBoxFrom).length;
   const pct = Math.round((satisfied / scores.length) * 100);
   return {
@@ -121,6 +120,84 @@ export function computeScore(
     formula: `% de respostas ${topBoxFrom}-${max} (as notas mais altas da escala)`,
     range: { min: 0, max: 100 },
     lowerIsBetter: false,
+  };
+}
+
+/** Primeira nota do "top-box" (satisfeito): 4 numa escala 1–5, 8 numa 0–10. */
+export function topBoxStart({ min, max }: { min: number; max: number }): number {
+  const span = max - min;
+  return span <= 4 ? max - 1 : Math.round(max - span * 0.2);
+}
+
+/** Notas de UMA pesquisa, com a metodologia e a escala de entrada dela. */
+export interface ScoreGroup {
+  surveyId: string;
+  methodology: ScoreMethodology;
+  scale: { min: number; max: number };
+  scores: number[];
+}
+
+/** Metodologia e escala que definem quais pesquisas entram juntas numa nota. */
+export interface ScoreBasis {
+  methodology: ScoreMethodology;
+  scale: { min: number; max: number };
+}
+
+/**
+ * A pesquisa entra na nota combinada? Mesma metodologia; no CES também a mesma escala
+ * (média de 1–5 com média de 1–7 não é um número só). CSAT e NPS não precisam: o top-box
+ * de cada escala e as faixas fixas do NPS já deixam as respostas comparáveis.
+ */
+export function joinsBasis(g: Pick<ScoreGroup, "methodology" | "scale">, basis: ScoreBasis): boolean {
+  if (g.methodology !== basis.methodology) return false;
+  if (basis.methodology === "ces") return g.scale.min === basis.scale.min && g.scale.max === basis.scale.max;
+  return true;
+}
+
+/**
+ * Metodologia predominante entre pesquisas: a que soma mais respostas com nota (no CES,
+ * metodologia + escala). Pesquisas recorrentes (um CSAT novo por semana) contam juntas,
+ * em vez de valer só a campanha com mais respostas.
+ */
+export function predominantBasis(groups: Pick<ScoreGroup, "methodology" | "scale" | "scores">[]): ScoreBasis | null {
+  const totals = new Map<string, { basis: ScoreBasis; n: number }>();
+  for (const g of groups) {
+    if (!g.scores.length) continue;
+    const key = g.methodology === "ces" ? `ces:${g.scale.min}-${g.scale.max}` : g.methodology;
+    const t = totals.get(key) ?? { basis: { methodology: g.methodology, scale: g.scale }, n: 0 };
+    t.n += g.scores.length;
+    totals.set(key, t);
+  }
+  let best: { basis: ScoreBasis; n: number } | null = null;
+  for (const t of totals.values()) if (!best || t.n > best.n) best = t;
+  return best?.basis ?? null;
+}
+
+/**
+ * Nota de várias pesquisas da mesma metodologia, cada resposta lida na escala da SUA pesquisa:
+ * CSAT = satisfeitos (top-box de cada escala) / respostas; NPS = promotores − detratores sobre
+ * todas; CES = média (mesma escala). Grupos de outra metodologia ficam de fora.
+ */
+export function combineScores(groups: ScoreGroup[], basis: ScoreBasis): ScoreResult {
+  const joined = groups.filter((g) => joinsBasis(g, basis));
+  if (basis.methodology === "nps" || basis.methodology === "ces") {
+    return computeScore(joined.flatMap((g) => g.scores), basis.methodology, basis.scale);
+  }
+  const total = joined.reduce((n, g) => n + g.scores.length, 0);
+  const one = computeScore([], basis.methodology, basis.scale);
+  if (!total) return one;
+  const satisfied = joined.reduce((n, g) => {
+    const from = topBoxStart(g.scale);
+    return n + g.scores.filter((s) => s >= from).length;
+  }, 0);
+  const sameScale = joined.every((g) => g.scale.min === basis.scale.min && g.scale.max === basis.scale.max);
+  return {
+    ...one,
+    value: Math.round((satisfied / total) * 100),
+    formula: sameScale
+      ? `% de respostas ${topBoxStart(basis.scale)}-${basis.scale.max} (as notas mais altas da escala)`
+      : "% de respostas nas notas mais altas da escala de cada pesquisa",
+    range: { min: 0, max: 100 },
   };
 }
 

@@ -69,7 +69,7 @@ export async function getScoreSeries(scope: Scope, mainScore: MainScore | null):
     .innerJoin(surveys, eq(responses.surveyId, surveys.id))
     .where(scopeWhere(scope))
     .limit(MAX_ROWS);
-  const source = mainScore ? { surveyId: mainScore.surveyId, methodology: mainScore.methodology, scale: mainScore.scale } : null;
+  const source = mainScore ? { basis: mainScore.basis, sources: mainScore.sources } : null;
   const range = { dateFrom: scope.dateFrom, dateTo: scope.dateTo };
   return { week: buildScoreSeries(rows, source, "week", range), day: buildScoreSeries(rows, source, "day", range) };
 }

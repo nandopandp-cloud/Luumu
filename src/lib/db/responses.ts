@@ -10,7 +10,12 @@ import {
   methodologyForBlock,
   defaultScaleForBlock,
   computeScore,
+  combineScores,
+  joinsBasis,
+  predominantBasis,
   SCORE_BLOCK_IDS,
+  type ScoreBasis,
+  type ScoreGroup,
   type ScoreResult,
 } from "@/lib/surveys/scoring";
 
@@ -129,7 +134,8 @@ export async function getStats(scope: Scope) {
  * Quando o escopo mistura pesquisas de metodologias diferentes (ex: workspace inteiro
  * com uma pesquisa NPS e outra CSAT), não há como combinar os números em um só sem
  * quebrar a metodologia de ambas — então o card mostra a metodologia PREDOMINANTE
- * (a que tem mais respostas no escopo atual), com o nome da pesquisa de origem.
+ * (a que soma mais respostas no escopo atual), juntando TODAS as pesquisas dela: um CSAT
+ * recorrente (uma pesquisa por semana) dá uma nota do período, não a de uma campanha só.
  */
 export interface SurveyScore extends ScoreResult {
   surveyId: string;
@@ -142,14 +148,32 @@ export interface SurveyScore extends ScoreResult {
   scale: { min: number; max: number };
 }
 
-/** Nota principal do escopo: a pesquisa com mais respostas com nota. */
-export type MainScore = Omit<SurveyScore, "surveyName"> & { surveyName: string | null };
+/**
+ * Nota principal do escopo: todas as pesquisas da metodologia predominante, combinadas.
+ * `sources` diz de quais pesquisas ela sai e a escala de cada uma (o gráfico de evolução
+ * calcula cada semana com as mesmas pesquisas e escalas).
+ */
+export type MainScore = ScoreResult & {
+  /** nome da pesquisa quando a nota sai de uma só; null quando junta várias ou o recorte já é uma pesquisa */
+  surveyName: string | null;
+  basis: ScoreBasis;
+  sources: Pick<ScoreGroup, "surveyId" | "methodology" | "scale">[];
+  answered: number;
+};
 
 /**
  * Nota de cada pesquisa do escopo, calculada só com as respostas do escopo e com a metodologia da
  * própria pesquisa (primeira pergunta de nota, na ordem do builder: a mesma regra do widget/SDK).
  */
 export async function getScoresBySurvey(scope: Scope): Promise<SurveyScore[]> {
+  return (await scoreGroups(scope)).map((g) => {
+    const result = computeScore(g.scores, g.methodology, g.scale);
+    return { ...result, surveyId: g.surveyId, surveyName: g.name, answered: g.scores.length, lastAt: g.lastAt, scale: g.scale };
+  });
+}
+
+/** Notas cruas de cada pesquisa do escopo, com a metodologia e a escala da pergunta de nota dela. */
+async function scoreGroups(scope: Scope): Promise<(ScoreGroup & { name: string; lastAt: number })[]> {
   const surveyIds = scope.surveyId
     ? [scope.surveyId]
     : (
@@ -192,17 +216,22 @@ export async function getScoresBySurvey(scope: Scope): Promise<SurveyScore[]> {
     const cfg = (q?.config as { min?: number; max?: number }) ?? {};
     const defaults = defaultScaleForBlock(q?.blockId);
     const scale = { min: cfg.min ?? defaults.min, max: cfg.max ?? defaults.max };
-    const result = computeScore(e.scores, methodologyForBlock(q?.blockId), scale);
-    return { ...result, surveyId, surveyName: e.name, answered: e.scores.length, lastAt: e.lastAt, scale };
+    return { surveyId, name: e.name, lastAt: e.lastAt, methodology: methodologyForBlock(q?.blockId), scale, scores: e.scores };
   });
 }
 
 export async function getMainScore(scope: Scope): Promise<MainScore | null> {
-  const all = await getScoresBySurvey(scope);
-  if (all.length === 0) return null;
-  // metodologia predominante: a survey com mais respostas no escopo
-  const top = [...all].sort((a, b) => b.answered - a.answered)[0];
-  return { ...top, surveyName: scope.surveyId ? null : top.surveyName };
+  const groups = await scoreGroups(scope);
+  const basis = predominantBasis(groups);
+  if (!basis) return null;
+  const joined = groups.filter((g) => joinsBasis(g, basis));
+  return {
+    ...combineScores(joined, basis),
+    surveyName: !scope.surveyId && joined.length === 1 ? joined[0].name : null,
+    basis,
+    sources: joined.map((g) => ({ surveyId: g.surveyId, methodology: g.methodology, scale: g.scale })),
+    answered: joined.reduce((n, g) => n + g.scores.length, 0),
+  };
 }
 
 /**
