@@ -12,8 +12,9 @@ instalou. Sem código novo no cliente.
 painel Luumu  /accessibility                         produto do cliente
 ┌─────────────────────────────────┐          ┌──────────────────────────────────┐
 │ AccessibilityAdmin (abas)       │          │ sdk.js (core)                    │
-│  Recursos · Aparência ·         │          │  /config traz `a11y` → baixa     │
-│  Libras · Convite               │          │  sdk-a11y.js (sob demanda)       │
+│  Ativação · Recursos ·          │          │  /config traz `a11y` → baixa     │
+│  Aparência · Libras · Convite · │          │  sdk-a11y.js (sob demanda)       │
+│  Relatórios                     │          │                                  │
 │ LivePreview ── iframe ──────────┼─► /demo/accessibility?embed=1          │
 │   (postMessage da config)       │          │ widget.ts  launcher, painel,     │
 └───────────────┬─────────────────┘          │   convite, avisos                │
@@ -24,6 +25,7 @@ painel Luumu  /accessibility                         produto do cliente
    accessibility_settings (0044)  ◄── /api/v1/config (recorte público)        │
                                   ◄── /api/v1/accessibility/match (convidados)│
                                   ◄── /api/v1/accessibility/prefs (escolhas)  │
+   accessibility_usage (0052)     ◄── /api/v1/accessibility/usage (contagens) │
                                              └──────────────────────────────────┘
 ```
 
@@ -39,6 +41,9 @@ painel Luumu  /accessibility                         produto do cliente
 | `src/lib/api/accessibility.ts` | validação comum das rotas do SDK com dados de um estudante |
 | `src/lib/accessibility/vlibras.ts` | VLibras: avatares, pedido de personalização no formato oficial, validação do endereço aprovado (puro) |
 | `src/lib/db/accessibility.ts` | leitura/gravação, cache de 60s por instância |
+| `src/lib/accessibility/usage.ts` | o que conta como uso do plugin (aberturas, recursos e perfis ligados) (puro) |
+| `src/lib/accessibility/usage-report.ts` | monta o relatório da aba Relatórios e o CSV (puro) |
+| `src/lib/db/accessibility-usage.ts` | grava as contagens e lê os totais do período (server-only) |
 | `src/sdk/accessibility/*` | widget no produto (`public/sdk-a11y.js`) |
 | `src/components/accessibility/*` | editor do painel e prévia |
 | `src/app/demo/accessibility` | plataforma escolar fictícia com o widget real (prévia e demonstração) |
@@ -246,8 +251,39 @@ verificação** ligado, `/prefs` e `/match` recusam chamadas sem assinatura vál
 continua funcionando, com as escolhas só no aparelho). Ligue a exigência depois que o produto
 já estiver enviando o `user_hash`.
 
+## Relatórios (uso pelos estudantes)
+
+A aba **Relatórios** mostra, por período (7, 30 ou 90 dias) e plataforma:
+
+- **Estudantes com uso**: abriram o painel ou ligaram um recurso. O texto de apoio compara com os
+  **estudantes alcançados** (tiveram o plugin disponível no período).
+- **Acessos ao plugin**: aberturas do painel, e a média por estudante com uso.
+- **Recursos utilizados**: quantos recursos diferentes foram ligados.
+- **Uso dos recursos**: ativações por recurso, com o % do total.
+- **Adoção**: estudantes com uso ÷ alcançados, semana a semana.
+- **Uso por plataforma**: os mesmos números por endereço, com a variação da adoção (p.p.)
+  contra o período anterior de mesmo tamanho.
+- **Exportar relatório**: CSV para Excel (separador `;`, vírgula decimal).
+
+Como a contagem é feita (`src/sdk/accessibility/usage-tracker.ts`):
+
+| Evento | Quando |
+|---|---|
+| `seen` | o plugin ficou disponível para o estudante (1× por dia, por estudante e plataforma) |
+| `open` | o estudante abriu o painel |
+| `feature` | ligou um recurso. Desligar não conta; um perfil conta o perfil e cada recurso que ligou. Leitura sem distrações, estrutura da página e rosto contam ao abrir |
+| `profile` | ligou um perfil rápido |
+
+O SDK junta os eventos e envia em lote para `POST /api/v1/accessibility/usage`, no máximo a cada
+15 s e ao sair da página. A rota não exige identificação (anônimos também contam), limita por
+estudante (30/min) e nunca devolve dados. A prévia do painel não conta.
+
 ## Privacidade (LGPD)
 
+- **Contagens de uso (Relatórios)**: usar um recurso pode indicar uma deficiência, então a
+  Luumu só guarda contagens. O estudante vira um código: `sha256(projeto + ID/e-mail)`, ou o
+  código aleatório do aparelho quando ele não está identificado. Nome, ID e e-mail não ficam na
+  tabela (`accessibility_usage`), e o painel só mostra totais, nunca quem usou cada recurso.
 - **Lista de convidados** é dado sensível: indica que uma pessoa identificada tem uma
   necessidade de acessibilidade. Ela nunca sai no `/config` público. O SDK só sabe que ela
   existe (`hasList`) e pergunta `POST /api/v1/accessibility/match` pelo próprio estudante logado
@@ -435,5 +471,8 @@ acessível com o texto visível, foco e teclado, e refaça a auditoria antes de 
    Depois aplique `drizzle/0045_accessibility_identity.sql`: ela acrescenta as colunas da
    verificação de identidade em bancos onde a tabela de configuração veio da primeira versão
    da 0044 (o `CREATE TABLE IF NOT EXISTS` não altera tabela existente). As duas são idempotentes.
-2. `pnpm build:sdk` gera `public/sdk-a11y.js`, e o `prebuild` já roda esse passo.
-3. Upload de logo usa o mesmo Blob Store dos tours (`BLOB_READ_WRITE_TOKEN`). Sem ele, cole a URL.
+2. Para a aba Relatórios, aplique `drizzle/0052_accessibility_usage.sql` (tabela
+   `accessibility_usage`). Sem ela, a coleta é descartada em silêncio e a aba avisa que falta a
+   migração. Também é idempotente.
+3. `pnpm build:sdk` gera `public/sdk-a11y.js`, e o `prebuild` já roda esse passo.
+4. Upload de logo usa o mesmo Blob Store dos tours (`BLOB_READ_WRITE_TOKEN`). Sem ele, cole a URL.

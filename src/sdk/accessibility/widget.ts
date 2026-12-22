@@ -54,6 +54,8 @@ import { createPageTools, type PageTools } from "./page-tools";
 import { createDictation, type Dictation } from "./dictation";
 import { createVirtualKeyboard, type VirtualKeyboard } from "./virtual-keyboard";
 import { createReaderView, type ReaderView } from "./reader-view";
+import { createUsageTracker, type UsageTracker } from "./usage-tracker";
+import { activations } from "../../lib/accessibility/usage";
 
 export interface A11yBootConfig {
   api: string;
@@ -176,6 +178,8 @@ function createWidget(): A11yWidget {
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let darkQuery: MediaQueryList | null = null;
   const memory: Record<string, string> = {};
+  // uso do plugin para a aba Relatórios do painel (só contagens; ver usage-tracker.ts)
+  let usage: UsageTracker | null = null;
   const timers: ReturnType<typeof setTimeout>[] = [];
 
   /* ---------------- armazenamento ---------------- */
@@ -308,6 +312,7 @@ function createWidget(): A11yWidget {
   }
   const flushPending = () => {
     if (pushTimer) pushNow();
+    usage?.flush(true);
   };
   const onHidden = () => {
     if (document.visibilityState === "hidden") flushPending();
@@ -409,6 +414,7 @@ function createWidget(): A11yWidget {
   function setScope(v: boolean) {
     if (inScope === v) return;
     inScope = v;
+    if (v) usage?.seen();
     if (hostEl) hostEl.hidden = !v;
     if (!v) {
       closePanel();
@@ -882,6 +888,7 @@ function createWidget(): A11yWidget {
     if (panelOpen) return;
     syncOwner();
     panelOpen = true;
+    usage?.track({ k: "open" });
     renderPanel();
     scrim.classList.add("open");
     requestAnimationFrame(() => panel.classList.add("open"));
@@ -907,6 +914,7 @@ function createWidget(): A11yWidget {
     applyAll();
     const changes = prefsDiff(before, next);
     if (changes.length) emit("prefs.updated", { changes });
+    for (const e of activations(before, next)) usage?.track(e);
   }
 
   /*
@@ -974,7 +982,9 @@ function createWidget(): A11yWidget {
         return toast(toastText("libras", on));
       }
       case "face":
-        return face.active ? face.stop() : face.openIntro();
+        if (face.active) return face.stop();
+        usage?.track({ k: "feature", f: "faceNav" });
+        return face.openIntro();
       case "size": {
         const d = Number(btn!.dataset.d);
         const size = Math.min(TEXT_SIZES.length - 1, Math.max(0, prefs.textSize + d));
@@ -996,11 +1006,13 @@ function createWidget(): A11yWidget {
         if (fid === "faceNav") {
           if (face.active) face.stop();
           else {
+            usage?.track({ k: "feature", f: "faceNav" });
             closePanel();
             face.openIntro();
           }
           return;
         }
+        if (fid === "pageStructure" || fid === "readerView") usage?.track({ k: "feature", f: fid });
         if (fid === "pageStructure") return tools.openStructure();
         if (fid === "readerView") return reader.open();
         const sel = SELECT_FEATURES[fid];
@@ -1290,6 +1302,19 @@ function createWidget(): A11yWidget {
       if (boot) return this.update(c.config);
       boot = c;
       cfg = c.config;
+      usage = createUsageTracker({
+        api: c.api,
+        key: c.key,
+        host: c.host,
+        owner: () => {
+          const o = currentOwner();
+          return o === "anon" ? null : o;
+        },
+        // prévia do painel não conta; fora do escopo o estudante nem vê o plugin
+        active: () => !preview() && inScope === true,
+        get,
+        set,
+      });
       mount();
       applyTheme();
       loadPrefs();
@@ -1392,6 +1417,8 @@ function createWidget(): A11yWidget {
     destroy() {
       timers.forEach(clearTimeout);
       flushPending();
+      usage?.destroy();
+      usage = null;
       window.removeEventListener("pagehide", flushPending);
       window.removeEventListener("resize", placeLauncher);
       document.removeEventListener("keydown", onEscape, true);

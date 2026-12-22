@@ -580,8 +580,53 @@ test("estudante não identificado: escolhas só no aparelho, nenhuma chamada ao 
   click($('[data-a="open"]'));
   click($('[data-k="sw:spacing"]'));
   await sleep(900);
-  assert.equal(fetches.length, 0);
+  // só a contagem anônima de uso (Relatórios) pode sair; preferências e convite, nunca
+  assert.equal(fetches.filter((f) => !f.url.endsWith("/accessibility/usage")).length, 0);
   assert.ok(localStorage.getItem("luumu_a11y_pk_test:anon"));
+});
+
+test("uso (Relatórios): abrir o painel e ligar recursos vira contagem em lote, sem as preferências", async () => {
+  identity = { id: "Aluno-7" };
+  boot(cfg());
+  await sleep(40);
+  click($('[data-a="open"]'));
+  click($('[data-k="sw:spacing"]'));
+  click($('[data-k="sw:spacing"]')); // desligar não conta
+  click($('[data-k="sw:highlightLinks"]'));
+  assert.equal(calls("usage").length, 0, "espera juntar em lote");
+  w.destroy(); // sair da página envia o que estava na fila
+  const sent = calls("usage");
+  assert.equal(sent.length, 1);
+  const body = sent[0].body;
+  assert.equal(body.v, "u:aluno-7", "o estudante identificado vai pela identificação (o servidor embaralha)");
+  assert.equal(body.host, "app.escola.com");
+  assert.deepEqual(body.events, [{ k: "seen" }, { k: "open" }, { k: "feature", f: "spacing" }, { k: "feature", f: "highlightLinks" }]);
+  assert.equal(body.prefs, undefined);
+  assert.equal(body.id, undefined);
+});
+
+test("uso (Relatórios): anônimo ganha um código do aparelho e 'disponível' conta 1× por dia", async () => {
+  boot(cfg());
+  await sleep(40);
+  w.destroy();
+  boot(cfg());
+  await sleep(40);
+  click($('[data-a="open"]'));
+  w.destroy();
+  const sent = calls("usage");
+  assert.equal(sent.length, 2);
+  assert.match(sent[0].body.v, /^a:.{8,}$/);
+  assert.equal(sent[1].body.v, sent[0].body.v, "o mesmo aparelho mantém o código");
+  assert.deepEqual(sent[0].body.events, [{ k: "seen" }]);
+  assert.deepEqual(sent[1].body.events, [{ k: "open" }], "no mesmo dia, 'disponível' não conta de novo");
+});
+
+test("uso (Relatórios): a prévia do painel não conta", async () => {
+  boot(cfg(), { preview: {} });
+  await sleep(40);
+  click($('[data-a="open"]'));
+  w.destroy();
+  assert.equal(calls("usage").length, 0);
 });
 
 test("login sem recarregar a página (SPA): o identify faz o plugin e o convite aparecerem", async () => {

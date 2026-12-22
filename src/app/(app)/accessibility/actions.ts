@@ -17,6 +17,11 @@ import type { A11yConfig } from "@/lib/accessibility/config";
 import { safeWebhookUrl, testEvent } from "@/lib/accessibility/integration";
 import { deliverWebhook } from "@/lib/accessibility/webhook";
 import { inviteeKey, isInviteeStatus, parseInvitees, parseProfile, type InviteeStatus } from "@/lib/accessibility/invitees";
+import { getAccessibilitySettings } from "@/lib/db/accessibility";
+import { getUsageRaw, isUsageTableMissing } from "@/lib/db/accessibility-usage";
+import { buildUsageReport, type UsageReport } from "@/lib/accessibility/usage-report";
+import { FEATURES } from "@/lib/accessibility/features";
+import { normalizeHost } from "@/lib/platform/hosts";
 
 /*
   Toda action confere a sessão e o papel (owner/admin para alterar) e trabalha só no projeto
@@ -190,4 +195,33 @@ export async function testWebhookAction(url: string): Promise<{ ok: true; status
   if (r.ok) return { ok: true, status: r.status ?? 200 };
   if (r.status) return { ok: false, error: `A plataforma respondeu ${r.status}. Ela precisa responder 2xx (de preferência 200 ou 204).` };
   return { ok: false, error: r.error === "TimeoutError" ? "A plataforma não respondeu em 5 segundos." : "Não foi possível conectar à URL (DNS, certificado ou redirecionamento)." };
+}
+
+/* ---------------------------------------------------------------- relatórios (aba Relatórios) */
+
+export type UsagePeriod = "7d" | "30d" | "90d";
+const PERIOD_DAYS: Record<UsagePeriod, number> = { "7d": 7, "30d": 30, "90d": 90 };
+
+/**
+ * Relatório de uso do plugin no projeto ativo (só leitura: qualquer membro vê). `missing` = a
+ * migração 0052 ainda não foi aplicada; a aba explica em vez de quebrar.
+ */
+export async function getUsageReportAction(input: { period: UsagePeriod; host?: string }): Promise<
+  { ok: true; report: UsageReport } | { ok: false; missing?: boolean; error: string }
+> {
+  await requireUser();
+  const projectId = await getCurrentProjectId();
+  const days = PERIOD_DAYS[input.period] ?? 30;
+  const to = new Date();
+  const from = new Date(to.getTime() - days * 86_400_000);
+  const host = input.host ? normalizeHost(input.host) : undefined;
+  try {
+    const [raw, settings] = await Promise.all([getUsageRaw(projectId, { from, to, host }), getAccessibilitySettings(projectId)]);
+    const activeFeatures = FEATURES.filter((f) => settings.config.features[f.id] !== false).map((f) => f.id);
+    return { ok: true, report: buildUsageReport(raw, { from, to, activeFeatures }) };
+  } catch (err) {
+    if (isUsageTableMissing(err)) return { ok: false, missing: true, error: "Falta aplicar a migração 0052 (drizzle/0052_accessibility_usage.sql) no banco." };
+    console.error("[accessibility] falha ao montar o relatório de uso:", err);
+    return { ok: false, error: "Não foi possível carregar o relatório agora. Tente de novo em instantes." };
+  }
 }

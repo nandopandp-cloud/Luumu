@@ -15,8 +15,9 @@ import { saveAccessibilityAction } from "@/app/(app)/accessibility/actions";
 import { AppearanceTab, FeaturesTab, LibrasTab, NudgeTab } from "./tabs";
 import { ActivationTab } from "./ActivationTab";
 import { LivePreview, type PreviewView } from "./LivePreview";
+import { ReportsTab } from "./ReportsTab";
 
-type Tab = "activation" | "features" | "appearance" | "libras" | "nudge";
+type Tab = "activation" | "features" | "appearance" | "libras" | "nudge" | "reports";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "activation", label: "Ativação" },
@@ -24,10 +25,11 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "appearance", label: "Aparência" },
   { value: "libras", label: "Libras" },
   { value: "nudge", label: "Convite" },
+  { value: "reports", label: "Relatórios" },
 ];
 
 // a prévia acompanha a aba: em Libras abre o tradutor VLibras; no convite, o modal
-const VIEW_FOR_TAB: Record<Tab, PreviewView> = { activation: "launcher", features: "panel", appearance: "launcher", libras: "libras", nudge: "nudge" };
+const VIEW_FOR_TAB: Record<Tab, PreviewView> = { activation: "launcher", features: "panel", appearance: "launcher", libras: "libras", nudge: "nudge", reports: "launcher" };
 
 export function AccessibilityAdmin({
   projectName,
@@ -114,7 +116,7 @@ export function AccessibilityAdmin({
           <span className="inline-flex rounded-full bg-surface-brand px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Acessibilidade</span>
           <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight md:text-[40px] md:leading-[1.1]">Plugin de acessibilidade</h1>
           <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-fg-mut">
-            Configure como os recursos de acessibilidade serão disponibilizados aos estudantes nas plataformas integradas.
+            Configure os recursos, acompanhe o uso e veja o impacto da acessibilidade pelos estudantes.
           </p>
         </div>
         <div className="relative hidden shrink-0 md:block" aria-hidden>
@@ -212,8 +214,11 @@ export function AccessibilityAdmin({
       {/* abas */}
       <Tabs tabs={TABS} value={tab} onChange={(v) => changeTab(v as Tab)} />
 
+      {/* relatórios: largura toda, sem prévia */}
+      {tab === "reports" && <ReportsTab hosts={hosts} />}
+
       {/* editor + prévia */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className={cn("grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]", tab === "reports" && "hidden")}>
         <div className="min-w-0">
           {tab === "activation" && (
             <ActivationTab config={config} patch={patch} hosts={hosts} canManage={canManage} verification={verification} inviteeCount={inviteeCount} />

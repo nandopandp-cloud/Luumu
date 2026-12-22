@@ -968,6 +968,25 @@ export const accessibilityUserPrefs = pgTable(
 );
 
 /**
+ * Uso do plugin pelos estudantes (aba Relatórios; regras em lib/accessibility/usage.ts). Só
+ * contagens: `visitor` = sha256(projeto + identificação do estudante ou código anônimo do
+ * aparelho), nunca o ID, o e-mail ou o nome. kind: seen | open | feature | profile; `item` =
+ * recurso ou perfil. Migração 0052: sem ela a coleta é ignorada e a aba avisa.
+ */
+export const accessibilityUsage = pgTable(
+  "accessibility_usage",
+  {
+    projectId: text("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    host: text("host").notNull().default(""),
+    visitor: text("visitor").notNull(),
+    kind: text("kind").notNull(),
+    item: text("item"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("accessibility_usage_project_idx").on(t.projectId, t.createdAt)]
+);
+
+/**
  * Cores favoritas da workspace (editor de aparência das pesquisas): o time favorita uma cor
  * personalizada uma vez e reutiliza em qualquer pesquisa. Tabela própria (e não coluna em
  * `workspaces`): sem a migração 0046, só os favoritos ficam indisponíveis. `color` = #RRGGBB.
