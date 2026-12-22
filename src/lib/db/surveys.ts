@@ -27,7 +27,7 @@ export function targetsHostSql(host: string) {
  */
 export async function listSurveyOptions(projectId: string, host?: string) {
   return db
-    .select({ id: surveys.id, name: surveys.name })
+    .select({ id: surveys.id, name: surveys.name, type: surveys.type })
     .from(surveys)
     .where(and(eq(surveys.projectId, projectId), host ? targetsHostSql(host) : undefined))
     .orderBy(desc(surveys.updatedAt));

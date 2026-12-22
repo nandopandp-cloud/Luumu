@@ -102,3 +102,9 @@ export const surveyTemplates: { type: SurveyType; title: string; desc: string; m
   { type: "Feature", title: "Feature Feedback", desc: "Reações a uma nova funcionalidade.", mascot: "Criando" },
   { type: "Personalizada", title: "Do zero", desc: "Comece com uma tela em branco.", mascot: "Trabalhando" },
 ];
+
+/** Nome do tipo para filtros e listas: o título do template ("PMF" → "Product-Market Fit"); tipo desconhecido fica como está. */
+export function surveyTypeLabel(type: string): string {
+  if (type === "Personalizada") return "Personalizada";
+  return surveyTemplates.find((t) => t.type === type)?.title ?? type;
+}

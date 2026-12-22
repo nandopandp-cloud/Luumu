@@ -18,6 +18,7 @@ import { getOverview, getScoreSeries, previousScope } from "@/lib/db/overview";
 import { getViewOverview } from "@/lib/db/survey-views";
 import { requireUser, getCurrentProjectId } from "@/lib/auth/current";
 import { formatScore } from "@/lib/surveys/scoring";
+import { resolveTypeScope, surveyTypesOf } from "@/lib/surveys/type-filter";
 import { formatDayBR, periodToRange } from "@/lib/utils/period";
 
 export const dynamic = "force-dynamic";
@@ -44,22 +45,33 @@ const DASHBOARD_DEFAULT_PERIOD = "all";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ surveyId?: string; period?: string; from?: string; to?: string; host?: string }>;
+  searchParams: Promise<{ surveyId?: string; period?: string; from?: string; to?: string; host?: string; type?: string }>;
 }) {
   const { name } = await requireUser();
-  const { surveyId, period: periodParam, from, to, host: hostParam } = await searchParams;
+  const { surveyId, period: periodParam, from, to, host: hostParam, type: typeParam } = await searchParams;
   // o Dashboard abre com TODO o histórico; um período específico é escolha do usuário
   const period = periodParam ?? DASHBOARD_DEFAULT_PERIOD;
   const projectId = await getCurrentProjectId();
   const host = await selectedPlatform(projectId, hostParam);
   const { from: dateFrom, to: dateTo } = periodToRange(period, from, to);
   // sem filtro na URL, abre já na última pesquisa vigente/criada (da plataforma, se filtrada)
-  const { surveyId: scopedSurveyId, defaultSurveyId } = await resolveSurveyScope(projectId, surveyId ?? "all", host);
-  const scope = { projectId, surveyId: scopedSurveyId, dateFrom, dateTo, host };
-
-  const [projectSurveys, surveyOptions, overview, distribution, views] = await Promise.all([
+  const [resolved, projectSurveys, surveyOptions] = await Promise.all([
+    resolveSurveyScope(projectId, surveyId ?? "all", host),
     listSurveys(projectId),
     listSurveyOptions(projectId, host),
+  ]);
+  // tipos com pesquisa na plataforma; ?type= desconhecido é ignorado e uma pesquisa de outro tipo vira "todas do tipo"
+  const surveyTypes = surveyTypesOf(surveyOptions);
+  const { surveyType, surveyId: scopedSurveyId, defaultSurveyId } = resolveTypeScope({
+    typeParam,
+    types: surveyTypes,
+    surveyId: resolved.surveyId,
+    defaultSurveyId: resolved.defaultSurveyId,
+    typeOf: (id) => projectSurveys.find((s) => s.id === id)?.type,
+  });
+  const scope = { projectId, surveyId: scopedSurveyId, surveyType, dateFrom, dateTo, host };
+
+  const [overview, distribution, views] = await Promise.all([
     getOverview(scope),
     getScoreDistribution(scope),
     getViewOverview(scope),
@@ -69,7 +81,9 @@ export default async function DashboardPage({
 
   // com plataforma filtrada, contagem de ativas e lista recente também são só dela
   const picked = hostList(host);
-  const allSurveys = picked.length ? projectSurveys.filter((s) => ((s.targetHosts as string[]) ?? []).some((h) => picked.includes(h))) : projectSurveys;
+  const onHost = picked.length ? projectSurveys.filter((s) => ((s.targetHosts as string[]) ?? []).some((h) => picked.includes(h))) : projectSurveys;
+  // com tipo filtrado, também só as pesquisas dele
+  const allSurveys = surveyType ? onHost.filter((s) => s.type === surveyType) : onHost;
   const activeCount = allSurveys.filter((s) => s.status === "ativa").length;
   const prev = previousScope(scope);
   const prevActive = prev ? allSurveys.filter((s) => liveDuring(s, prev.dateFrom!, prev.dateTo ?? new Date())).length : null;
@@ -117,7 +131,7 @@ export default async function DashboardPage({
         </div>
       </div>
 
-      <DataFilters surveys={surveyOptions} defaultSurveyId={defaultSurveyId} defaultPeriod={DASHBOARD_DEFAULT_PERIOD} />
+      <DataFilters surveys={surveyOptions} surveyTypes={surveyTypes} defaultSurveyId={defaultSurveyId} defaultPeriod={DASHBOARD_DEFAULT_PERIOD} />
 
       {/* pesquisa exibida e nunca respondida também é dado: o card de não resposta precisa aparecer */}
       {counts.all === 0 && views.viewed === 0 ? (

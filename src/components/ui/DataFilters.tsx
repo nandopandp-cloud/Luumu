@@ -2,14 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { BarChart3, Calendar, Layers } from "lucide-react";
+import { BarChart3, Calendar, Layers, Tags } from "lucide-react";
 import { Select, Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { DEFAULT_PERIOD, PERIOD_OPTIONS, periodLabel } from "@/lib/utils/period";
+import { surveyTypeLabel } from "@/lib/surveys/templates";
+import { surveysOfType } from "@/lib/surveys/type-filter";
 
 export interface SurveyOption {
   id: string;
   name: string;
+  /** tipo (CSAT, NPS, SUS...): com o filtro de tipo, a lista mostra só as pesquisas dele */
+  type?: string;
 }
 
 /**
@@ -24,11 +28,16 @@ export interface SurveyOption {
  * Sem ?surveyId na URL, o filtro cai em `defaultSurveyId` (a última pesquisa
  * vigente/criada, resolvida no servidor) para refletir o recorte que a página já
  * está mostrando. Ver "todas" é uma escolha explícita: grava surveyId=all.
+ *
+ * Com `surveyTypes` (2 ou mais tipos no projeto), aparece o filtro de tipo (?type=). Trocar
+ * o tipo abre "Todas as pesquisas" daquele tipo: nota, gráfico e distribuição ficam numa
+ * metodologia e numa escala só, em vez de misturar CSAT, NPS e SUS.
  */
 export function DataFilters({
   surveys,
   defaultSurveyId,
   hosts,
+  surveyTypes,
   defaultPeriod = DEFAULT_PERIOD,
   showPeriod = true,
 }: {
@@ -36,6 +45,8 @@ export function DataFilters({
   defaultSurveyId?: string;
   /** plataformas do projeto; o filtro só aparece com mais de uma (?host=) */
   hosts?: string[];
+  /** tipos de pesquisa do projeto; o filtro só aparece com mais de um (?type=) */
+  surveyTypes?: string[];
   /** período quando a URL não diz nada (deve ser o MESMO que o servidor usa nesta página) */
   defaultPeriod?: string;
   /** false = sem seletor de período (ex.: respostas de uma pesquisa específica, que já tem vigência própria) */
@@ -47,6 +58,10 @@ export function DataFilters({
 
   const surveyId = searchParams.get("surveyId") ?? defaultSurveyId ?? "";
   const host = searchParams.get("host") ?? "";
+  // sem o seletor de tipo nesta página, um ?type= que sobrou na URL não esconde pesquisas
+  const typeFilter = surveyTypes && surveyTypes.length > 1;
+  const type = typeFilter ? (searchParams.get("type") ?? "") : "";
+  const visibleSurveys = surveys && surveysOfType(surveys, type);
   const period = searchParams.get("period") ?? defaultPeriod;
   const from = searchParams.get("from") ?? "";
   const to = searchParams.get("to") ?? "";
@@ -115,7 +130,24 @@ export function DataFilters({
           ))}
         </Select>
       )}
-      {surveys && (
+      {typeFilter && (
+        <Select
+          value={type}
+          // trocar o tipo mostra todas as pesquisas dele: a escolhida pode ser de outro tipo
+          onChange={(e) => update({ type: e.target.value, surveyId: "all" })}
+          aria-label="Tipo de pesquisa"
+          icon={<Tags />}
+          className="w-auto min-w-[180px] py-2 text-sm"
+        >
+          <option value="">Todos os tipos</option>
+          {surveyTypes.map((t) => (
+            <option key={t} value={t}>
+              {surveyTypeLabel(t)}
+            </option>
+          ))}
+        </Select>
+      )}
+      {visibleSurveys && (
         <Select
           value={surveyId}
           onChange={(e) => update({ surveyId: e.target.value })}
@@ -123,8 +155,8 @@ export function DataFilters({
           icon={<BarChart3 />}
           className="w-auto min-w-[260px] py-2 text-sm"
         >
-          <option value="all">Todas as pesquisas</option>
-          {surveys.map((s) => (
+          <option value="all">{type ? `Todas as pesquisas ${surveyTypeLabel(type)}` : "Todas as pesquisas"}</option>
+          {visibleSurveys.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
