@@ -29,15 +29,17 @@ export interface SurveyOption {
  * vigente/criada, resolvida no servidor) para refletir o recorte que a página já
  * está mostrando. Ver "todas" é uma escolha explícita: grava surveyId=all.
  *
- * Com `surveyTypes` (2 ou mais tipos no projeto), aparece o filtro de tipo (?type=). Trocar
- * o tipo abre "Todas as pesquisas" daquele tipo: nota, gráfico e distribuição ficam numa
- * metodologia e numa escala só, em vez de misturar CSAT, NPS e SUS.
+ * Com `surveyTypes` (2 ou mais tipos no projeto), aparece o filtro de tipo (?type=). Não há
+ * "todos os tipos": `surveyType` é o tipo que o servidor já resolveu (URL, pesquisa escolhida
+ * ou o de mais respostas). Trocar o tipo abre "Todas as pesquisas" dele: nota, gráfico e
+ * distribuição ficam numa metodologia e numa escala só, em vez de misturar CSAT, NPS e SUS.
  */
 export function DataFilters({
   surveys,
   defaultSurveyId,
   hosts,
   surveyTypes,
+  surveyType,
   defaultPeriod = DEFAULT_PERIOD,
   showPeriod = true,
 }: {
@@ -47,6 +49,8 @@ export function DataFilters({
   hosts?: string[];
   /** tipos de pesquisa do projeto; o filtro só aparece com mais de um (?type=) */
   surveyTypes?: string[];
+  /** tipo em vigor, resolvido no servidor (a lista de pesquisas mostra só as dele) */
+  surveyType?: string;
   /** período quando a URL não diz nada (deve ser o MESMO que o servidor usa nesta página) */
   defaultPeriod?: string;
   /** false = sem seletor de período (ex.: respostas de uma pesquisa específica, que já tem vigência própria) */
@@ -56,12 +60,17 @@ export function DataFilters({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const surveyId = searchParams.get("surveyId") ?? defaultSurveyId ?? "";
+  const urlSurveyId = searchParams.get("surveyId") ?? defaultSurveyId ?? "";
   const host = searchParams.get("host") ?? "";
-  // sem o seletor de tipo nesta página, um ?type= que sobrou na URL não esconde pesquisas
+  // o seletor só aparece com 2+ tipos, mas o recorte por tipo vale sempre que a página o informa;
+  // sem tipo nesta página, um ?type= que sobrou na URL não esconde pesquisas
   const typeFilter = surveyTypes && surveyTypes.length > 1;
-  const type = typeFilter ? (searchParams.get("type") ?? "") : "";
+  const typeParam = searchParams.get("type");
+  const type = surveyType ? (typeParam && surveyTypes?.includes(typeParam) ? typeParam : surveyType) : "";
   const visibleSurveys = surveys && surveysOfType(surveys, type);
+  // pesquisa de outro tipo na URL: o servidor já mostra "todas do tipo", o seletor acompanha
+  const surveyId =
+    type && visibleSurveys && urlSurveyId !== "all" && !visibleSurveys.some((s) => s.id === urlSurveyId) ? "all" : urlSurveyId;
   const period = searchParams.get("period") ?? defaultPeriod;
   const from = searchParams.get("from") ?? "";
   const to = searchParams.get("to") ?? "";
@@ -139,7 +148,6 @@ export function DataFilters({
           icon={<Tags />}
           className="w-auto min-w-[180px] py-2 text-sm"
         >
-          <option value="">Todos os tipos</option>
           {surveyTypes.map((t) => (
             <option key={t} value={t}>
               {surveyTypeLabel(t)}

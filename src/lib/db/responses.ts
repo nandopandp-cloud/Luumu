@@ -1,5 +1,6 @@
 import { resolvePeople } from "./people";
 import "server-only";
+import { cache } from "react";
 import { hostList } from "@/lib/platform/hosts";
 import { and, asc, desc, eq, count, avg, sql, inArray, gte, lte, or, isNull, isNotNull, type SQL } from "drizzle-orm";
 import { db } from "./client";
@@ -13,7 +14,9 @@ import {
   combineScores,
   joinsBasis,
   predominantBasis,
+  scoreDistribution,
   SCORE_BLOCK_IDS,
+  type DistributionBucket,
   type ScoreBasis,
   type ScoreGroup,
   type ScoreResult,
@@ -172,8 +175,14 @@ export async function getScoresBySurvey(scope: Scope): Promise<SurveyScore[]> {
   });
 }
 
-/** Notas cruas de cada pesquisa do escopo, com a metodologia e a escala da pergunta de nota dela. */
-async function scoreGroups(scope: Scope): Promise<(ScoreGroup & { name: string; lastAt: number })[]> {
+/**
+ * Notas cruas de cada pesquisa do escopo, com a metodologia e a escala da pergunta de nota dela.
+ * Memorizada por request (React `cache`, mesmo objeto de escopo): nota principal e distribuição
+ * de notas da mesma tela leem as mesmas linhas uma vez só.
+ */
+const scoreGroups = cache(loadScoreGroups);
+
+async function loadScoreGroups(scope: Scope): Promise<(ScoreGroup & { name: string; lastAt: number })[]> {
   const surveyIds = scope.surveyId
     ? [scope.surveyId]
     : (
@@ -296,40 +305,17 @@ export async function detectScoreScale(scope: Scope): Promise<{ min: number; max
 }
 
 /**
- * Distribuição de notas normalizada em % (para as barras), na escala real da(s) pesquisa(s) do escopo.
- * detectScoreScale e a query de contagem por nota rodam em paralelo — a segunda não
- * depende do resultado da primeira (só precisa dela depois, para desenhar os buckets).
+ * "Distribuição de notas" na escala da metodologia do recorte: as mesmas pesquisas da nota
+ * principal (metodologia predominante entre as que TÊM resposta), uma barra por nota da escala
+ * delas — CSAT 1–5, NPS 0–10... Antes a escala vinha da maior faixa entre todas as pesquisas do
+ * projeto, rascunhos inclusive: um NPS em rascunho deixava um CSAT 1–5 com barras de 0 a 10.
+ * Sem resposta com nota no recorte, as barras vazias seguem a escala das pesquisas dele.
  */
-export async function getScoreDistribution(scope: Scope) {
-  const [{ min, max }, rows] = await Promise.all([
-    detectScoreScale(scope),
-    db
-      .select({
-        bucket: sql<number>`round(${responses.score})`.mapWith(Number).as("bucket"),
-        n: count(),
-      })
-      .from(responses)
-      .innerJoin(surveys, eq(responses.surveyId, surveys.id))
-      .where(and(scopeWhere(scope), sql`${responses.score} is not null`))
-      .groupBy(sql`round(${responses.score})`),
-  ]);
-
-  const byBucket = new Map(rows.map((r) => [r.bucket, Number(r.n)]));
-  const total = rows.reduce((s, r) => s + Number(r.n), 0) || 1;
-
-  const buckets: number[] = [];
-  for (let b = max; b >= min; b--) buckets.push(b);
-
-  return buckets.map((b) => {
-    const pct = (b - min) / (max - min);
-    const tone =
-      pct >= 0.8 ? "var(--luumu-verde)" : pct >= 0.5 ? "var(--sec-amarelo)" : "var(--erro)";
-    return {
-      label: String(b),
-      value: Math.round(((byBucket.get(b) ?? 0) / total) * 100),
-      tone,
-    };
-  });
+export async function getScoreDistribution(scope: Scope): Promise<{ buckets: DistributionBucket[]; total: number }> {
+  const groups = await scoreGroups(scope);
+  const basis = predominantBasis(groups);
+  if (basis) return scoreDistribution(groups, basis);
+  return scoreDistribution([], { methodology: "generic", scale: await detectScoreScale(scope) });
 }
 
 export interface ExportRow {

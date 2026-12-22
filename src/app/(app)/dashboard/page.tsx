@@ -12,13 +12,13 @@ import { ScoreEvolutionCard } from "@/components/dashboard/ScoreEvolutionCard";
 import { DistributionBars } from "@/components/dashboard/DistributionBars";
 import { RecentSurveys, type RecentSurvey } from "@/components/dashboard/RecentSurveys";
 import { TemplatesTip } from "@/components/dashboard/TemplatesTip";
-import { listSurveys, listSurveyOptions, resolveSurveyScope } from "@/lib/db/surveys";
+import { countResponsesByType, listSurveys, listSurveyOptions, resolveSurveyScope } from "@/lib/db/surveys";
 import { getScoreDistribution } from "@/lib/db/responses";
 import { getOverview, getScoreSeries, previousScope } from "@/lib/db/overview";
 import { getViewOverview } from "@/lib/db/survey-views";
 import { requireUser, getCurrentProjectId } from "@/lib/auth/current";
 import { formatScore } from "@/lib/surveys/scoring";
-import { resolveTypeScope, surveyTypesOf } from "@/lib/surveys/type-filter";
+import { defaultSurveyType, resolveTypeScope, surveyTypesOf } from "@/lib/surveys/type-filter";
 import { formatDayBR, periodToRange } from "@/lib/utils/period";
 
 export const dynamic = "force-dynamic";
@@ -55,18 +55,21 @@ export default async function DashboardPage({
   const host = await selectedPlatform(projectId, hostParam);
   const { from: dateFrom, to: dateTo } = periodToRange(period, from, to);
   // sem filtro na URL, abre já na última pesquisa vigente/criada (da plataforma, se filtrada)
-  const [resolved, projectSurveys, surveyOptions] = await Promise.all([
+  const [resolved, projectSurveys, surveyOptions, responsesByType] = await Promise.all([
     resolveSurveyScope(projectId, surveyId ?? "all", host),
     listSurveys(projectId),
     listSurveyOptions(projectId, host),
+    countResponsesByType(projectId, host),
   ]);
-  // tipos com pesquisa na plataforma; ?type= desconhecido é ignorado e uma pesquisa de outro tipo vira "todas do tipo"
+  // sempre UM tipo (nota e distribuição na escala dele): o da URL, o da pesquisa escolhida ou o
+  // de mais respostas; uma pesquisa de outro tipo vira "todas do tipo"
   const surveyTypes = surveyTypesOf(surveyOptions);
   const { surveyType, surveyId: scopedSurveyId, defaultSurveyId } = resolveTypeScope({
     typeParam,
     types: surveyTypes,
     surveyId: resolved.surveyId,
     defaultSurveyId: resolved.defaultSurveyId,
+    defaultType: defaultSurveyType(surveyOptions, responsesByType),
     typeOf: (id) => projectSurveys.find((s) => s.id === id)?.type,
   });
   const scope = { projectId, surveyId: scopedSurveyId, surveyType, dateFrom, dateTo, host };
@@ -131,7 +134,7 @@ export default async function DashboardPage({
         </div>
       </div>
 
-      <DataFilters surveys={surveyOptions} surveyTypes={surveyTypes} defaultSurveyId={defaultSurveyId} defaultPeriod={DASHBOARD_DEFAULT_PERIOD} />
+      <DataFilters surveys={surveyOptions} surveyTypes={surveyTypes} surveyType={surveyType} defaultSurveyId={defaultSurveyId} defaultPeriod={DASHBOARD_DEFAULT_PERIOD} />
 
       {/* pesquisa exibida e nunca respondida também é dado: o card de não resposta precisa aparecer */}
       {counts.all === 0 && views.viewed === 0 ? (
@@ -227,7 +230,7 @@ export default async function DashboardPage({
           scoreSuffix={isPct ? "%" : ""}
           scoreRange={mainScore?.range ?? { min: 0, max: 100 }}
         />
-        <DistributionBars buckets={distribution.map((b) => ({ label: b.label, value: b.value }))} total={counts.all} />
+        <DistributionBars buckets={distribution.buckets} total={distribution.total} />
       </div>
 
       {/* Pesquisas recentes + dica */}

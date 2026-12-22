@@ -44,7 +44,7 @@ export default async function SurveyResponsesPage({
       <ResponsesWorkspace
         // sem filtro de período: a pesquisa escolhida já é o recorte (todas as respostas dela)
         scope={{ projectId: survey.projectId, surveyId: id, host }}
-        params={{ view: sp.view, display: sp.display, sort: sp.sort, limit: sp.limit }}
+        params={{ view: sp.view, display: sp.display, sort: sp.sort, limit: sp.limit, host: sp.host }}
         hosts={hosts}
         hrefBase={`/surveys/${id}/responses`}
       />

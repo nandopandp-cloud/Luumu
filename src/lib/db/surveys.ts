@@ -33,6 +33,17 @@ export async function listSurveyOptions(projectId: string, host?: string) {
     .orderBy(desc(surveys.updatedAt));
 }
 
+/** Respostas por tipo de pesquisa (CSAT, NPS...), para o filtro de tipo abrir onde há dado. */
+export async function countResponsesByType(projectId: string, host?: string): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ type: surveys.type, n: count() })
+    .from(responses)
+    .innerJoin(surveys, eq(responses.surveyId, surveys.id))
+    .where(and(eq(surveys.projectId, projectId), host ? targetsHostSql(host) : undefined))
+    .groupBy(surveys.type);
+  return Object.fromEntries(rows.map((r) => [r.type, Number(r.n)]));
+}
+
 /**
  * Pesquisa que o app deve mostrar por padrão quando nenhum filtro foi escolhido
  * (dashboard, respostas, relatórios): a mais recente que ainda está no ar; se

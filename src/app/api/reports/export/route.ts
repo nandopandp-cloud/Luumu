@@ -9,6 +9,7 @@ import { toCsv } from "@/lib/export/csv";
 import { toXlsx } from "@/lib/export/xlsx";
 import { toPdf } from "@/lib/export/pdf";
 import { periodToRange } from "@/lib/utils/period";
+import { surveyTypeLabel } from "@/lib/surveys/templates";
 
 export const dynamic = "force-dynamic";
 // pdfkit/exceljs precisam do runtime Node (não Edge)
@@ -33,6 +34,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const format = (searchParams.get("format") || "csv").toLowerCase();
   const surveyId = searchParams.get("surveyId") || undefined;
+  // "todas as pesquisas" de um tipo (CSAT, NPS...), como na tela de respostas
+  const surveyType = searchParams.get("type") || undefined;
   const period = searchParams.get("period") || undefined;
   const from = searchParams.get("from") || undefined;
   const to = searchParams.get("to") || undefined;
@@ -40,7 +43,7 @@ export async function GET(req: Request) {
   const { from: dateFrom, to: dateTo } = periodToRange(period ?? "all", from, to);
 
   // se filtrou por pesquisa, precisa pertencer ao projeto ativo
-  let scopeName = "Todas as pesquisas";
+  let scopeName = surveyType ? `Todas as pesquisas ${surveyTypeLabel(surveyType)}` : "Todas as pesquisas";
   if (surveyId) {
     const survey = await getSurvey(surveyId, { projectId: project.id });
     if (!survey) return NextResponse.json({ error: "Pesquisa não encontrada." }, { status: 404 });
@@ -48,7 +51,7 @@ export async function GET(req: Request) {
   }
 
   // pesquisa específica: todas as respostas dela (sem período) e o detalhe pergunta a pergunta
-  const scope = surveyId ? { projectId: project.id, surveyId, host } : { projectId: project.id, dateFrom, dateTo, host };
+  const scope = surveyId ? { projectId: project.id, surveyId, host } : { projectId: project.id, surveyType, dateFrom, dateTo, host };
   const rows = await listResponsesForExport(scope);
   const [answerCols, stats] = surveyId
     ? await Promise.all([

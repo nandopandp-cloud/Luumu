@@ -157,20 +157,65 @@ export function joinsBasis(g: Pick<ScoreGroup, "methodology" | "scale">, basis: 
 /**
  * Metodologia predominante entre pesquisas: a que soma mais respostas com nota (no CES,
  * metodologia + escala). Pesquisas recorrentes (um CSAT novo por semana) contam juntas,
- * em vez de valer só a campanha com mais respostas.
+ * em vez de valer só a campanha com mais respostas. A escala da base é a que tem mais
+ * respostas dentro da metodologia (CSAT 1–5 com um 1–7 isolado continua 1–5).
  */
 export function predominantBasis(groups: Pick<ScoreGroup, "methodology" | "scale" | "scores">[]): ScoreBasis | null {
-  const totals = new Map<string, { basis: ScoreBasis; n: number }>();
+  type Tally = { methodology: ScoreMethodology; n: number; scales: Map<string, { scale: ScoreGroup["scale"]; n: number }> };
+  const totals = new Map<string, Tally>();
   for (const g of groups) {
     if (!g.scores.length) continue;
     const key = g.methodology === "ces" ? `ces:${g.scale.min}-${g.scale.max}` : g.methodology;
-    const t = totals.get(key) ?? { basis: { methodology: g.methodology, scale: g.scale }, n: 0 };
+    const t = totals.get(key) ?? { methodology: g.methodology, n: 0, scales: new Map() };
     t.n += g.scores.length;
+    const scaleKey = `${g.scale.min}-${g.scale.max}`;
+    const sc = t.scales.get(scaleKey) ?? { scale: g.scale, n: 0 };
+    sc.n += g.scores.length;
+    t.scales.set(scaleKey, sc);
     totals.set(key, t);
   }
-  let best: { basis: ScoreBasis; n: number } | null = null;
+  let best: Tally | null = null;
   for (const t of totals.values()) if (!best || t.n > best.n) best = t;
-  return best?.basis ?? null;
+  if (!best) return null;
+  let scale: { scale: ScoreGroup["scale"]; n: number } | null = null;
+  for (const sc of best.scales.values()) if (!scale || sc.n > scale.n) scale = sc;
+  return { methodology: best.methodology, scale: scale!.scale };
+}
+
+export interface DistributionBucket {
+  label: string;
+  /** % das respostas da base */
+  value: number;
+  tone: string;
+}
+
+/**
+ * "Distribuição de notas" na escala da metodologia: só as pesquisas da base (mesma
+ * metodologia E mesma escala; uma barra "5" de 1–5 e uma de 0–10 não são a mesma coisa),
+ * uma barra por nota da escala, da maior para a menor. `total` = respostas contadas.
+ */
+export function scoreDistribution(groups: Pick<ScoreGroup, "methodology" | "scale" | "scores">[], basis: ScoreBasis): { buckets: DistributionBucket[]; total: number } {
+  const { min, max } = basis.scale;
+  const counts = new Map<number, number>();
+  let total = 0;
+  for (const g of groups) {
+    if (!joinsBasis(g, basis) || g.scale.min !== min || g.scale.max !== max) continue;
+    for (const s of g.scores) {
+      const b = Math.round(s);
+      counts.set(b, (counts.get(b) ?? 0) + 1);
+      total++;
+    }
+  }
+  const buckets: DistributionBucket[] = [];
+  for (let b = max; b >= min; b--) {
+    const pct = max === min ? 1 : (b - min) / (max - min);
+    buckets.push({
+      label: String(b),
+      value: total ? Math.round(((counts.get(b) ?? 0) / total) * 100) : 0,
+      tone: pct >= 0.8 ? "var(--luumu-verde)" : pct >= 0.5 ? "var(--sec-amarelo)" : "var(--erro)",
+    });
+  }
+  return { buckets, total };
 }
 
 /**

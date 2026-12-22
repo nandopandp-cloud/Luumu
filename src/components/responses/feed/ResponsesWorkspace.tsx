@@ -29,6 +29,13 @@ export interface WorkspaceParams {
   display?: string;
   sort?: string;
   limit?: string;
+  /** filtros da URL que o "Mostrar mais" mantém (pesquisa, tipo, período, plataforma) */
+  surveyId?: string;
+  type?: string;
+  period?: string;
+  from?: string;
+  to?: string;
+  host?: string;
 }
 
 const PAGE = 30;
@@ -59,7 +66,7 @@ export async function ResponsesWorkspace({
   params: WorkspaceParams;
   hosts: string[];
   /** seletor de pesquisa no topo (só na tela geral) */
-  surveyFilter?: { options: { id: string; name: string }[]; defaultSurveyId?: string };
+  surveyFilter?: { options: { id: string; name: string; type?: string }[]; defaultSurveyId?: string; types?: string[]; type?: string };
   hrefBase: string;
 }) {
   const view: FeedView = (FEED_VIEWS as readonly string[]).includes(params.view ?? "") ? (params.view as FeedView) : "all";
@@ -111,7 +118,14 @@ export async function ResponsesWorkspace({
         {/* pesquisa específica: o recorte é ela inteira, sem período (a vigência já delimita) */}
         <div className="flex flex-wrap items-center gap-2">
           {surveyFilter && (
-            <DataFilters surveys={surveyFilter.options} defaultSurveyId={surveyFilter.defaultSurveyId} defaultPeriod="all" showPeriod={!surveyId} />
+            <DataFilters
+              surveys={surveyFilter.options}
+              surveyTypes={surveyFilter.types}
+              surveyType={surveyFilter.type}
+              defaultSurveyId={surveyFilter.defaultSurveyId}
+              defaultPeriod="all"
+              showPeriod={!surveyId}
+            />
           )}
           {hasBreakdown && <DisplayToggle value={chart ? "chart" : "cards"} />}
         </div>
@@ -195,7 +209,8 @@ export async function ResponsesWorkspace({
           )}
         </div>
         <aside className="flex flex-col gap-4">
-          <ScoreDistributionCard buckets={distribution.map((b) => ({ label: b.label, value: b.value }))} total={counts.all} />
+          {/* tipo sem pergunta de nota (ex.: Personalizada) ou nenhuma nota no recorte: sem barras zeradas */}
+          {distribution.total > 0 && <ScoreDistributionCard buckets={distribution.buckets} total={distribution.total} />}
           <WordsCard words={words} />
         </aside>
       </div>

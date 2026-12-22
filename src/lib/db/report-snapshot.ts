@@ -3,12 +3,9 @@ import { getStats, getMainScore, getScoreDistribution, getWordCloud, type Scope 
 import { formatScore } from "@/lib/surveys/scoring";
 import { periodToDateFrom, PERIOD_OPTIONS } from "@/lib/utils/period";
 import type { WordCloudItem } from "@/lib/surveys/wordcloud";
+import type { DistributionBucket } from "@/lib/surveys/scoring";
 
-export interface DistributionBucket {
-  label: string;
-  value: number; // %
-  tone: string;
-}
+export type { DistributionBucket };
 
 export interface ReportSnapshot {
   scopeName: string;
@@ -64,7 +61,7 @@ export async function buildReportSnapshot(opts: {
     scoreLabel: mainScore?.label ?? "Score",
     scoreValue: mainScore ? formatScore(mainScore) : "—",
     scoreFormula: mainScore?.formula ?? null,
-    distribution,
+    distribution: distribution.buckets,
     wordCloud,
   };
 }

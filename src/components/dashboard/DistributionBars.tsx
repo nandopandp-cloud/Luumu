@@ -15,7 +15,7 @@ export function DistributionBars({ buckets, total }: { buckets: { label: string;
       <h2 className="font-display text-lg font-bold tracking-tight">Distribuição de notas</h2>
       <p className="mt-0.5 text-sm text-fg-mut">Base: {total.toLocaleString("pt-BR")} respostas</p>
       {total === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-12 text-sm text-fg-mut">Sem respostas no período.</div>
+        <div className="flex flex-1 items-center justify-center py-12 text-sm text-fg-mut">Nenhuma resposta com nota neste recorte.</div>
       ) : (
         <div className="mt-6 flex min-h-[200px] flex-1 items-end gap-2 sm:gap-3" role="img" aria-label={asc.map((b) => `nota ${b.label}: ${b.value}%`).join(", ")}>
           {asc.map((b, i) => (
