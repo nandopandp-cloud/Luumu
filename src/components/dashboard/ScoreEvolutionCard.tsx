@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Select } from "@/components/ui/Select";
-import type { Granularity, ScorePoint } from "@/lib/db/overview";
+import type { Granularity, ScorePoint } from "@/lib/surveys/score-series";
 import { LEVEL_BOX, LEVEL_COLOR } from "@/components/insights/SentimentLegend";
 import { MOODS, moodFor } from "@/lib/surveys/moods";
 import { cn } from "@/lib/utils";

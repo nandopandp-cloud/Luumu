@@ -138,7 +138,12 @@ export interface SurveyScore extends ScoreResult {
   answered: number;
   /** resposta mais recente no escopo (ms) */
   lastAt: number;
+  /** escala de ENTRADA da pergunta de nota (ex.: 1–5); `range` é a faixa do resultado (ex.: 0–100%) */
+  scale: { min: number; max: number };
 }
+
+/** Nota principal do escopo: a pesquisa com mais respostas com nota. */
+export type MainScore = Omit<SurveyScore, "surveyName"> & { surveyName: string | null };
 
 /**
  * Nota de cada pesquisa do escopo, calculada só com as respostas do escopo e com a metodologia da
@@ -186,12 +191,13 @@ export async function getScoresBySurvey(scope: Scope): Promise<SurveyScore[]> {
     const q = scoreQuestionBySurvey.get(surveyId);
     const cfg = (q?.config as { min?: number; max?: number }) ?? {};
     const defaults = defaultScaleForBlock(q?.blockId);
-    const result = computeScore(e.scores, methodologyForBlock(q?.blockId), { min: cfg.min ?? defaults.min, max: cfg.max ?? defaults.max });
-    return { ...result, surveyId, surveyName: e.name, answered: e.scores.length, lastAt: e.lastAt };
+    const scale = { min: cfg.min ?? defaults.min, max: cfg.max ?? defaults.max };
+    const result = computeScore(e.scores, methodologyForBlock(q?.blockId), scale);
+    return { ...result, surveyId, surveyName: e.name, answered: e.scores.length, lastAt: e.lastAt, scale };
   });
 }
 
-export async function getMainScore(scope: Scope): Promise<(ScoreResult & { surveyName: string | null }) | null> {
+export async function getMainScore(scope: Scope): Promise<MainScore | null> {
   const all = await getScoresBySurvey(scope);
   if (all.length === 0) return null;
   // metodologia predominante: a survey com mais respostas no escopo
@@ -235,6 +241,7 @@ export async function detectScoreScale(scope: Scope): Promise<{ min: number; max
       and(
         eq(surveys.projectId, scope.projectId),
         scope.surveyId ? eq(questions.surveyId, scope.surveyId) : undefined,
+        scope.surveyType ? eq(surveys.type, scope.surveyType) : undefined,
         inArray(questions.blockId, SCORE_BLOCK_IDS)
       )
     )
