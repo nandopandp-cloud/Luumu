@@ -50,6 +50,9 @@ test("alternar entre todos e só alguns estudantes não quebra a aba", async () 
   await React.act(async () => root.render(React.createElement(Harness)));
 
   const radio = (label: string) => [...host.querySelectorAll('[role="radio"]')].find((b) => b.textContent?.includes(label)) as HTMLElement;
+  // os passos abrem um por vez: o Público fica fechado até ser aberto
+  assert.equal(radio("Só alguns estudantes"), undefined);
+  await React.act(async () => step("Público").click());
   for (let i = 0; i < 3; i++) {
     await React.act(async () => radio("Só alguns estudantes").click());
     assert.equal(latest.scope.audience, "targeted");
@@ -59,5 +62,46 @@ test("alternar entre todos e só alguns estudantes não quebra a aba", async () 
     assert.doesNotMatch(host.textContent!, /ninguém vê o plugin/);
   }
   assert.deepEqual(errors, []);
+  await React.act(async () => root.unmount());
+});
+
+const step = (title: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")].find((b) => b.textContent?.includes(`. ${title}`))!;
+
+test("passos numerados: abrem um por vez e o resumo de cada um aparece fechado", async () => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const config = normalizeA11yConfig({ scope: { hosts: ["a.jovensgenios.com", "b.jovensgenios.com"] } });
+  await React.act(async () =>
+    root.render(
+      React.createElement(ActivationTab, {
+        config,
+        patch: () => {},
+        hosts: ["a.jovensgenios.com", "b.jovensgenios.com"],
+        canManage: true,
+        verification: { requireVerified: false, hasSecret: false },
+        inviteeCount: 0,
+      })
+    )
+  );
+  const text = host.textContent!;
+  for (const t of ["01. Plataformas", "02. Público", "03. Integração", "04. Verificação de identidade"]) assert.match(text, new RegExp(t));
+  assert.match(text, /2 selecionadas/);
+  assert.match(text, /Todos os estudantes/);
+  assert.match(text, /Recomendada/);
+
+  // o 1º abre de início, com as plataformas escolhidas e o atalho para gerenciá-las
+  assert.equal(step("Plataformas").getAttribute("aria-expanded"), "true");
+  assert.match(host.textContent!, /Gerenciar plataformas/);
+  assert.ok(host.querySelector('a[href="/settings/sdk"]'));
+
+  await React.act(async () => step("Integração").click());
+  assert.equal(step("Integração").getAttribute("aria-expanded"), "true");
+  assert.equal(step("Plataformas").getAttribute("aria-expanded"), "false");
+  assert.ok(host.querySelector("#a11y-webhook"), "o conteúdo da integração aparece");
+
+  await React.act(async () => step("Integração").click());
+  assert.equal(host.querySelectorAll('button[aria-expanded="true"]').length, 0, "clicar de novo fecha");
   await React.act(async () => root.unmount());
 });

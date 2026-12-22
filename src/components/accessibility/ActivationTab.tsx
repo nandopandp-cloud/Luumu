@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertTriangle, Check, Copy, Eye, Globe, KeyRound, Loader2, Plug, RefreshCw, Send, ShieldCheck, Users } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, Copy, ExternalLink, Eye, Globe, KeyRound, ListChecks, Loader2, Plug, RefreshCw, Send, ShieldCheck, Users } from "lucide-react";
+import Link from "@/components/ui/Link";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -14,12 +15,18 @@ import { scopeReachesNobody } from "@/lib/accessibility/scope";
 import { revealIdentitySecretAction, setRequireVerifiedAction, testWebhookAction } from "@/app/(app)/accessibility/actions";
 import { Input } from "@/components/ui/Input";
 import { safeWebhookUrl } from "@/lib/accessibility/integration";
-import { SectionTitle, ToggleRow } from "./controls";
+import { ToggleRow } from "./controls";
 import { GroupsEditor, IdentifyHint } from "./GroupsEditor";
 
 type Patch = (fn: (c: A11yConfig) => A11yConfig) => void;
 
-/** Onde o plugin aparece (lib/accessibility/scope.ts) e a verificação de identidade. */
+type Step = "platforms" | "audience" | "integration" | "identity";
+
+/**
+ * Onde o plugin aparece (lib/accessibility/scope.ts), para quem, a integração e a verificação de
+ * identidade, em quatro passos numerados. Cada passo mostra o resumo à direita e abre um por vez:
+ * a tela fica curta e o que está configurado se lê sem abrir nada.
+ */
 export function ActivationTab({
   config,
   patch,
@@ -41,74 +48,224 @@ export function ActivationTab({
   const external = config.integration.mode === "external";
   // no modo externo, "convidados" são os estudantes que a plataforma marcou com invite: true
   const nobody = !external && scopeReachesNobody(sc, inviteeCount);
+  const [open, setOpen] = useState<Step | null>("platforms");
+  const [required, setRequired] = useState(verification.requireVerified);
+  const toggle = (s: Step) => setOpen((cur) => (cur === s ? null : s));
+
+  const audienceBadge = !targeted
+    ? { tone: "brand" as const, text: "Todos os estudantes" }
+    : nobody
+      ? { tone: "warn" as const, text: "Ninguém vê" }
+      : { tone: "brand" as const, text: "Só alguns estudantes" };
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <SectionTitle
-          icon={<Globe className="size-4.5" />}
+    <Card padded={false} className="p-5 md:p-6">
+      <h2 className="font-display text-xl font-bold tracking-tight">Configuração de ativação</h2>
+      <p className="mt-1 text-sm text-fg-mut">Defina onde o plugin será exibido, para quem e como ele se integra ao seu produto.</p>
+
+      <ol className="mt-5 flex flex-col gap-3">
+        <StepRow
+          n={1}
+          id="platforms"
+          open={open === "platforms"}
+          onToggle={toggle}
+          icon={<Globe className="size-5" />}
           title="Plataformas"
-          description="Em quais endereços do projeto o botão de acessibilidade aparece. Nas outras, o plugin nem é carregado."
-          aside={<Badge tone="brand" dot={false}>{sc.hosts.length ? `${sc.hosts.length} de ${hosts.length}` : "Todas"}</Badge>}
-        />
-        <HostPicker hosts={hosts} selected={sc.hosts} onChange={(h) => scope({ hosts: h })} />
-      </Card>
+          description="Escolha onde o plugin será disponibilizado."
+          badge={<Badge tone="brand" dot={false}>{sc.hosts.length ? `${sc.hosts.length} ${sc.hosts.length === 1 ? "selecionada" : "selecionadas"}` : "Todas"}</Badge>}
+        >
+          <PlatformsBody hosts={hosts} selected={sc.hosts} onChange={(h) => scope({ hosts: h })} />
+        </StepRow>
 
-      <Card>
-        <SectionTitle icon={<Users className="size-4.5" />} title="Estudantes" description="Nas plataformas escolhidas, quem vê o botão de acessibilidade." />
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Estudantes que veem o plugin">
-          {[
-            { v: "all" as const, t: "Todos os estudantes", d: "Qualquer pessoa que acessar as plataformas escolhidas." },
-            { v: "targeted" as const, t: "Só alguns estudantes", d: "Redes, escolas, turmas, anos ou convidados da lista." },
-          ].map((o) => (
-            <button
-              key={o.v}
-              type="button"
-              role="radio"
-              aria-checked={sc.audience === o.v}
-              onClick={() => scope({ audience: o.v })}
-              className={cn("rounded-xl border p-3.5 text-left transition", sc.audience === o.v ? "border-accent bg-surface-brand" : "border-line hover:border-line-strong")}
-            >
-              <span className="block text-sm font-semibold">{o.t}</span>
-              <span className="mt-0.5 block text-xs text-fg-mut">{o.d}</span>
-            </button>
-          ))}
-        </div>
-        {targeted && (
-          <div className="mt-5 flex flex-col gap-5">
-            {nobody && (
-              <p role="alert" className="flex gap-2 rounded-xl bg-[#FEF3C7] px-3 py-2.5 text-xs font-semibold text-[#92400e] dark:bg-aviso/15 dark:text-[#fde047]">
-                <AlertTriangle className="size-4 shrink-0" />
-                Do jeito que está, ninguém vê o plugin. Adicione um grupo abaixo ou convidados na aba Convite.
-              </p>
-            )}
-            <GroupsEditor groups={sc.groups} onChange={(groups) => scope({ groups })} />
-            <ToggleRow
-              title={external ? "Convidados da plataforma externa" : "Convidados da lista"}
-              description={
-                external
-                  ? "Estudantes que a plataforma externa marcar com invite: true (Luumu.accessibility.setUser) também veem o plugin."
-                  : inviteeCount
-                  ? `Os ${inviteeCount.toLocaleString("pt-BR")} estudantes da lista (aba Convite) também veem o plugin.`
-                  : "A lista da aba Convite está vazia. Quem for adicionado lá passa a ver o plugin."
-              }
-              checked={sc.includeInvitees}
-              onChange={(includeInvitees) => scope({ includeInvitees })}
-            />
-            <IdentifyHint />
+        <StepRow
+          n={2}
+          id="audience"
+          open={open === "audience"}
+          onToggle={toggle}
+          icon={<Users className="size-5" />}
+          title="Público"
+          description="Defina quem poderá utilizar o recurso."
+          badge={<Badge tone={audienceBadge.tone} dot={false}>{audienceBadge.text}</Badge>}
+        >
+          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Estudantes que veem o plugin">
+            {[
+              { v: "all" as const, t: "Todos os estudantes", d: "Qualquer pessoa que acessar as plataformas escolhidas." },
+              { v: "targeted" as const, t: "Só alguns estudantes", d: "Redes, escolas, turmas, anos ou convidados da lista." },
+            ].map((o) => (
+              <button
+                key={o.v}
+                type="button"
+                role="radio"
+                aria-checked={sc.audience === o.v}
+                onClick={() => scope({ audience: o.v })}
+                className={cn("rounded-xl border bg-bg-elev p-3.5 text-left transition", sc.audience === o.v ? "border-accent ring-[3px] ring-accent/10" : "border-line hover:border-line-strong")}
+              >
+                <span className="block text-sm font-semibold">{o.t}</span>
+                <span className="mt-0.5 block text-xs text-fg-mut">{o.d}</span>
+              </button>
+            ))}
           </div>
-        )}
-      </Card>
+          {targeted && (
+            <div className="mt-5 flex flex-col gap-5">
+              {nobody && (
+                <p role="alert" className="flex gap-2 rounded-xl bg-[#FEF3C7] px-3 py-2.5 text-xs font-semibold text-[#92400e] dark:bg-aviso/15 dark:text-[#fde047]">
+                  <AlertTriangle className="size-4 shrink-0" />
+                  Do jeito que está, ninguém vê o plugin. Adicione um grupo abaixo ou convidados na aba Convite.
+                </p>
+              )}
+              <GroupsEditor groups={sc.groups} onChange={(groups) => scope({ groups })} />
+              <ToggleRow
+                title={external ? "Convidados da plataforma externa" : "Convidados da lista"}
+                description={
+                  external
+                    ? "Estudantes que a plataforma externa marcar com invite: true (Luumu.accessibility.setUser) também veem o plugin."
+                    : inviteeCount
+                    ? `Os ${inviteeCount.toLocaleString("pt-BR")} estudantes da lista (aba Convite) também veem o plugin.`
+                    : "A lista da aba Convite está vazia. Quem for adicionado lá passa a ver o plugin."
+                }
+                checked={sc.includeInvitees}
+                onChange={(includeInvitees) => scope({ includeInvitees })}
+              />
+              <IdentifyHint />
+            </div>
+          )}
+        </StepRow>
 
-      <IntegrationCard config={config} patch={patch} canManage={canManage} />
+        <StepRow
+          n={3}
+          id="integration"
+          open={open === "integration"}
+          onToggle={toggle}
+          icon={<Plug className="size-5" />}
+          title="Integração"
+          description="Como as preferências serão sincronizadas."
+          badge={
+            <Badge tone="success" dot={false}>
+              {external ? "Plataforma externa" : "Luumu"}
+              {config.integration.webhookUrl ? " · com webhook" : " · Configurada"}
+            </Badge>
+          }
+        >
+          <IntegrationBody config={config} patch={patch} canManage={canManage} />
+        </StepRow>
 
-      <IdentityCard canManage={canManage} initial={verification} />
+        <StepRow
+          n={4}
+          id="identity"
+          open={open === "identity"}
+          onToggle={toggle}
+          icon={<ShieldCheck className="size-5" />}
+          title="Verificação de identidade"
+          description="Garanta que cada estudante acesse apenas as suas próprias preferências."
+          badge={required ? <Badge tone="success" dot={false}>Exigida</Badge> : <Badge tone="warn" dot={false}>Recomendada</Badge>}
+        >
+          <IdentityBody canManage={canManage} hasSecret={verification.hasSecret} required={required} onRequired={setRequired} />
+        </StepRow>
+      </ol>
+    </Card>
+  );
+}
+
+/**
+ * Um passo da ativação: número, ícone, título e resumo sempre visíveis; o conteúdo abre abaixo.
+ * O cabeçalho é um botão com aria-expanded, e o conteúdo é a região que ele controla.
+ */
+function StepRow({
+  n,
+  id,
+  open,
+  onToggle,
+  icon,
+  title,
+  description,
+  badge,
+  children,
+}: {
+  n: number;
+  id: Step;
+  open: boolean;
+  onToggle: (s: Step) => void;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  badge: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const bodyId = `a11y-step-${id}`;
+  return (
+    <li className={cn("overflow-hidden rounded-2xl border transition", open ? "border-accent/25 shadow-[var(--shadow-sm)]" : "border-line hover:border-line-strong")}>
+      <button
+        type="button"
+        onClick={() => onToggle(id)}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left md:gap-4 md:px-5"
+      >
+        <span className={cn("grid size-11 shrink-0 place-items-center rounded-full transition", open ? "bg-accent text-white" : "bg-surface-brand text-accent")}>{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[15px] font-bold tracking-tight">
+            {String(n).padStart(2, "0")}. {title}
+          </span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-fg-mut">{description}</span>
+        </span>
+        <span className="hidden shrink-0 sm:block">{badge}</span>
+        <ChevronRight aria-hidden className={cn("size-5 shrink-0 text-fg-mut transition-transform", open && "rotate-90 text-accent")} />
+      </button>
+      {open && (
+        <div id={bodyId} className="border-t border-line bg-surface-brand/30 px-4 py-4 md:px-5">
+          <div className="mb-3 sm:hidden">{badge}</div>
+          {children}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Passo 1: as plataformas escolhidas em destaque; a lista completa abre em "Escolher plataformas". */
+function PlatformsBody({ hosts, selected, onChange }: { hosts: string[]; selected: string[]; onChange: (h: string[]) => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 rounded-xl bg-bg-elev/70 p-3 sm:flex-row sm:items-center">
+        <ul className="flex min-w-0 flex-1 flex-col items-start gap-2" aria-label="Plataformas escolhidas">
+          {selected.length === 0 ? (
+            <li className="inline-flex items-center gap-2 rounded-lg border border-line bg-bg-elev px-2.5 py-1.5 text-[13px] font-medium">
+              <CheckCircle2 aria-hidden className="size-4 text-sucesso" /> Todas as plataformas do projeto{hosts.length ? ` (${hosts.length})` : ""}
+            </li>
+          ) : (
+            selected.map((h) => (
+              <li key={h} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-bg-elev px-2.5 py-1.5 text-[13px] font-medium" title={h}>
+                <CheckCircle2 aria-hidden className="size-4 shrink-0 text-sucesso" />
+                <span className="truncate">{h}</span>
+              </li>
+            ))
+          )}
+        </ul>
+        <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">
+          <button
+            type="button"
+            onClick={() => setEditing((v) => !v)}
+            aria-expanded={editing}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-bg-elev px-3 py-2 text-sm font-semibold text-fg-soft transition hover:border-accent hover:text-accent"
+          >
+            <ListChecks className="size-4" /> {editing ? "Fechar lista" : "Escolher plataformas"}
+          </button>
+          <Link
+            href="/settings/sdk"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-bg-elev px-3 py-2 text-sm font-semibold text-accent transition hover:border-accent"
+          >
+            <ExternalLink className="size-4" /> Gerenciar plataformas
+          </Link>
+        </div>
+      </div>
+      {editing && <HostPicker hosts={hosts} selected={selected} onChange={onChange} />}
+      <p className="text-xs text-fg-mut">Nas plataformas fora da lista, o plugin nem é carregado.</p>
     </div>
   );
 }
 
 /** Quem controla convidados e preferências: a Luumu ou uma plataforma externa (lib/accessibility/integration.ts). */
-function IntegrationCard({ config, patch, canManage }: { config: A11yConfig; patch: Patch; canManage: boolean }) {
+function IntegrationBody({ config, patch, canManage }: { config: A11yConfig; patch: Patch; canManage: boolean }) {
   const toast = useToast();
   const it = config.integration;
   const set = (p: Partial<A11yConfig["integration"]>) => patch((c) => ({ ...c, integration: { ...c.integration, ...p } }));
@@ -125,13 +282,8 @@ function IntegrationCard({ config, patch, canManage }: { config: A11yConfig; pat
   };
 
   return (
-    <Card>
-      <SectionTitle
-        icon={<Plug className="size-4.5" />}
-        title="Integração"
-        description="Quem decide quais estudantes recebem o convite e onde ficam salvas as escolhas de cada um."
-        aside={it.mode === "external" ? <Badge tone="brand">Plataforma externa</Badge> : <Badge tone="neutral">Luumu</Badge>}
-      />
+    <div>
+      <p className="mb-3 text-xs text-fg-mut">Quem decide quais estudantes recebem o convite e onde ficam salvas as escolhas de cada um.</p>
       <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Quem controla convidados e preferências">
         {[
           { v: "luumu" as const, t: "Luumu", d: "Lista de convidados na aba Convite; escolhas salvas na conta do estudante pela Luumu." },
@@ -143,7 +295,7 @@ function IntegrationCard({ config, patch, canManage }: { config: A11yConfig; pat
             role="radio"
             aria-checked={it.mode === o.v}
             onClick={() => set({ mode: o.v })}
-            className={cn("rounded-xl border p-3.5 text-left transition", it.mode === o.v ? "border-accent bg-surface-brand" : "border-line hover:border-line-strong")}
+            className={cn("rounded-xl border bg-bg-elev p-3.5 text-left transition", it.mode === o.v ? "border-accent ring-[3px] ring-accent/10" : "border-line hover:border-line-strong")}
           >
             <span className="block text-sm font-semibold">{o.t}</span>
             <span className="mt-0.5 block text-xs text-fg-mut">{o.d}</span>
@@ -164,7 +316,7 @@ function IntegrationCard({ config, patch, canManage }: { config: A11yConfig; pat
           Webhook <span className="font-normal text-fg-mut">(opcional)</span>
         </label>
         <p className="text-xs text-fg-mut">
-          Cada mudança no plugin (escolhas do estudante e desfecho do convite) é enviada na hora, assinada com o segredo do projeto (card abaixo), para esta URL. Vale nos dois modos.
+          Cada mudança no plugin (escolhas do estudante e desfecho do convite) é enviada na hora, assinada com o segredo do projeto (passo 4), para esta URL. Vale nos dois modos.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -177,7 +329,7 @@ function IntegrationCard({ config, patch, canManage }: { config: A11yConfig; pat
             }}
             onBlur={() => commit(url)}
             aria-invalid={!valid}
-            className="min-w-0 flex-1 font-mono text-xs"
+            className="min-w-0 flex-1 bg-bg-elev font-mono text-xs"
             spellCheck={false}
           />
           <button
@@ -204,7 +356,7 @@ function IntegrationCard({ config, patch, canManage }: { config: A11yConfig; pat
         )}
         {it.webhookUrl && typed === it.webhookUrl && <p className="text-xs text-fg-mut">Publique as alterações para o webhook passar a valer.</p>}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -224,9 +376,19 @@ user_hash = hmac.new(os.environ["LUUMU_A11Y_SECRET"].encode(),
 # na página: Luumu.identify({ id: estudante.id, user_hash: user_hash })`,
 });
 
-function IdentityCard({ canManage, initial }: { canManage: boolean; initial: { requireVerified: boolean; hasSecret: boolean } }) {
+/** Passo 4. A exigência fica no pai: o resumo do passo (Exigida/Recomendada) acompanha a chave. */
+function IdentityBody({
+  canManage,
+  hasSecret,
+  required,
+  onRequired: setRequired,
+}: {
+  canManage: boolean;
+  hasSecret: boolean;
+  required: boolean;
+  onRequired: (on: boolean) => void;
+}) {
   const toast = useToast();
-  const [required, setRequired] = useState(initial.requireVerified);
   const [secret, setSecret] = useState<string | null>(null);
   const [lang, setLang] = useState<"node" | "php" | "python">("node");
   const [confirmRotate, setConfirmRotate] = useState(false);
@@ -243,16 +405,10 @@ function IdentityCard({ canManage, initial }: { canManage: boolean; initial: { r
     });
 
   return (
-    <Card>
-      <SectionTitle
-        icon={<ShieldCheck className="size-4.5" />}
-        title="Verificação de identidade"
-        description="As escolhas de cada estudante ficam salvas na conta dele e valem em qualquer aparelho. A verificação garante que só ele lê e muda as próprias escolhas."
-        aside={required ? <Badge tone="success">Exigida</Badge> : <Badge tone="warn">Recomendada</Badge>}
-      />
+    <div>
       <div className="flex flex-col gap-4">
         <p className="text-xs leading-relaxed text-fg-mut">
-          Sem verificação, quem souber o ID de um estudante consegue ver as preferências dele, que podem indicar uma deficiência. Com ela, o backend do
+          As escolhas de cada estudante ficam salvas na conta dele e valem em qualquer aparelho. Sem verificação, quem souber o ID de um estudante consegue ver as preferências dele, que podem indicar uma deficiência. Com ela, o backend do
           produto assina o ID com o segredo abaixo e manda a assinatura no <code>Luumu.identify</code> como <code>user_hash</code>. Ligue a exigência
           depois que o produto já estiver enviando a assinatura: antes disso, as escolhas ficam só no aparelho do estudante.
         </p>
@@ -278,7 +434,7 @@ function IdentityCard({ canManage, initial }: { canManage: boolean; initial: { r
         </div>
 
         {canManage && (
-          <div className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-bg-elev p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold">Segredo do projeto</span>
               {secret ? (
@@ -300,7 +456,7 @@ function IdentityCard({ canManage, initial }: { canManage: boolean; initial: { r
                 </span>
               ) : (
                 <button type="button" disabled={busy} onClick={() => reveal()} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-fg-soft hover:border-accent hover:text-accent">
-                  {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Eye className="size-3.5" />} {initial.hasSecret ? "Mostrar" : "Gerar segredo"}
+                  {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Eye className="size-3.5" />} {hasSecret ? "Mostrar" : "Gerar segredo"}
                 </button>
               )}
               {secret && !confirmRotate && (
@@ -334,6 +490,6 @@ function IdentityCard({ canManage, initial }: { canManage: boolean; initial: { r
           </div>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

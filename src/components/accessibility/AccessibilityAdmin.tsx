@@ -2,9 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Eye, Hand, Loader2, Lock, Power, RotateCcw, ScanFace, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Loader2, Lock, Power, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
 import { Switch } from "@/components/ui/Switch";
 import { Tabs } from "@/components/ui/Tabs";
 import { Mascot } from "@/components/ui/Mascot";
@@ -29,13 +28,6 @@ const TABS: { value: Tab; label: string }[] = [
 
 // a prévia acompanha a aba: em Libras abre o tradutor VLibras; no convite, o modal
 const VIEW_FOR_TAB: Record<Tab, PreviewView> = { activation: "launcher", features: "panel", appearance: "launcher", libras: "libras", nudge: "nudge" };
-
-const HIGHLIGHTS = [
-  { icon: Eye, text: "16 recursos de leitura, cor e navegação" },
-  { icon: Hand, text: "Libras com o tradutor oficial VLibras (gov.br)" },
-  { icon: ScanFace, text: "Navegação pelo rosto, sem mouse" },
-  { icon: ShieldCheck, text: "Escolhas salvas só no aparelho do estudante" },
-];
 
 export function AccessibilityAdmin({
   projectName,
@@ -75,6 +67,8 @@ export function AccessibilityAdmin({
   // plataforma em edição no intérprete Luumu (null = padrão); a prévia mostra o visual dela
   const [librasHost, setLibrasHost] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  // detalhes do que está no ar: abertos quando o plugin está desligado (é dali que se liga)
+  const [details, setDetails] = useState(!initial.enabled);
 
   const patch = (fn: (c: A11yConfig) => A11yConfig) => setConfig((c) => fn(c));
 
@@ -115,116 +109,112 @@ export function AccessibilityAdmin({
     <div className="flex flex-col gap-6">
 
       {/* cabeçalho */}
-      <header className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-3xl">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex rounded-md bg-surface-brand px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Acessibilidade</span>
-            <Badge tone="brand" dot={false}>Novo</Badge>
-          </div>
-          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight md:text-[34px] md:leading-tight">Plugin de acessibilidade</h1>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-fg-mut">
-            Leitura, cores, Libras e navegação sem mouse dentro do produto do cliente. Tudo é configurado aqui e chega ao produto pelo SDK que ele já instalou — sem código novo.
+      <header className="relative flex items-center gap-6">
+        <div className="min-w-0 flex-1">
+          <span className="inline-flex rounded-full bg-surface-brand px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Acessibilidade</span>
+          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight md:text-[40px] md:leading-[1.1]">Plugin de acessibilidade</h1>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-fg-mut">
+            Configure como os recursos de acessibilidade serão disponibilizados aos estudantes nas plataformas integradas.
           </p>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {HIGHLIGHTS.map((h) => (
-              <li key={h.text} className="flex items-center gap-2 text-sm text-fg-soft">
-                <span className="grid size-7 place-items-center rounded-lg bg-surface-brand text-accent">
-                  <h.icon className="size-3.5" />
-                </span>
-                {h.text}
-              </li>
-            ))}
-          </ul>
         </div>
-        <div className="relative hidden shrink-0 items-center gap-1 md:flex" aria-hidden>
-          <div className="relative max-w-[240px] rounded-2xl border border-accent/15 bg-bg-elev px-4 py-3 text-sm font-medium leading-snug text-accent shadow-[0_8px_24px_rgba(75,28,171,.10)]">
-            Todo estudante merece aprender do seu jeito. ✨
-            <span className="absolute -right-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 border-r border-t border-accent/15 bg-bg-elev" />
-          </div>
-          <Mascot name="Apaixonado" size={112} float />
+        <div className="relative hidden shrink-0 md:block" aria-hidden>
+          <span className="absolute -left-6 top-6 h-1.5 w-5 -rotate-[25deg] rounded-full bg-accent/50" />
+          <span className="absolute -left-3 top-14 h-1.5 w-4 rounded-full bg-accent/35" />
+          <span className="absolute -right-2 top-2 h-1.5 w-5 rotate-[55deg] rounded-full bg-accent/50" />
+          <span className="absolute -right-5 top-10 h-1.5 w-4 rotate-[20deg] rounded-full bg-accent/35" />
+          <span className="absolute inset-x-4 bottom-0 h-4 rounded-[50%] bg-accent/10 blur-md" />
+          <Mascot name="Trabalhando" size={150} float />
         </div>
       </header>
 
       {/* o que está no ar */}
-      <section className={cn("overflow-hidden rounded-2xl border", live.enabled ? "border-sucesso/40" : "border-line")}>
-        <div className={cn("flex flex-col gap-4 p-5 md:flex-row md:items-center", live.enabled ? "bg-[#F0FDF4] dark:bg-sucesso/10" : "bg-bg-elev")}>
-          <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl", live.enabled ? "bg-sucesso text-white" : "bg-bg-sunken text-fg-mut")}>
+      <section
+        aria-label="Situação do plugin"
+        className={cn(
+          "overflow-hidden rounded-2xl border transition",
+          live.enabled ? "border-sucesso/40 bg-[#F0FDF4] dark:bg-sucesso/10" : "border-line bg-bg-elev"
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-4 p-4 md:px-5">
+          <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl", live.enabled ? "bg-sucesso text-white shadow-[0_6px_16px_rgba(22,163,74,.28)]" : "bg-bg-sunken text-fg-mut")}>
             <Power className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 font-bold">
+            <p className="font-display text-lg font-bold tracking-tight">
               {live.enabled ? "No ar" : "Desligado"} em {projectName}
-              <Badge tone={live.enabled ? "success" : "neutral"}>{live.enabled ? "visível para os estudantes" : "ninguém vê"}</Badge>
             </p>
-            {live.enabled ? (
-              <dl className="mt-1.5 grid gap-x-6 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr]">
-                <dt className="text-fg-mut">Onde</dt>
-                <dd className="min-w-0 truncate font-medium" title={live.config.scope.hosts.join(", ")}>{liveScope.where}</dd>
-                <dt className="text-fg-mut">Para quem</dt>
-                <dd className="font-medium">{liveScope.who}</dd>
-                <dt className="text-fg-mut">Recursos</dt>
-                <dd className="font-medium">
-                  {featureCount} de {FEATURES.length}
-                  {live.config.nudge.enabled ? " · convite ligado" : ""}
-                </dd>
-              </dl>
-            ) : (
-              <p className="text-sm text-fg-mut">O botão não aparece em nenhuma plataforma. Configure abaixo, confira na prévia e ligue quando estiver pronto.</p>
-            )}
-            <p className="mt-1.5 text-xs text-fg-mut">
-              Ligar, desligar e publicar chegam ao produto em até 5 minutos.
-              {updatedAt && ` Última alteração em ${new Date(updatedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.`}
-              {!sdkKey && " Este projeto ainda não tem o SDK instalado."}
+            <p className="text-sm text-fg-soft">
+              {live.enabled
+                ? `${liveScope.where} · ${featureCount} de ${FEATURES.length} recursos ligados${live.config.nudge.enabled ? " · convite ligado" : ""}`
+                : "O botão não aparece em nenhuma plataforma. Configure abaixo, confira na prévia e ligue quando estiver pronto."}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {!canManage && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-mut">
                 <Lock className="size-3.5" /> Só leitura
               </span>
             )}
-            <label className="flex items-center gap-2 text-sm font-semibold">
-              {saving ? <Loader2 className="size-4 animate-spin text-fg-mut" /> : null}
-              {live.enabled ? "Ligado" : "Desligado"}
-              <span className={cn(!canManage && "pointer-events-none opacity-50")}>
-                <Switch checked={live.enabled} onChange={toggleLive} label="Plugin de acessibilidade no ar" />
+            {live.enabled ? (
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#DCFCE7] px-3.5 py-1.5 text-sm font-semibold text-[#15803d] dark:bg-sucesso/20 dark:text-[#4ade80]">
+                <span className="size-2 rounded-full bg-sucesso" /> Ativo
               </span>
-            </label>
-          </div>
-        </div>
-        {dirty && (
-          <div className="flex flex-col gap-3 border-t border-aviso/40 bg-[#FFFBEB] px-5 py-3 dark:bg-aviso/10 md:flex-row md:items-center">
-            <p className="min-w-0 flex-1 text-sm">
-              <strong>Alterações ainda não publicadas.</strong>{" "}
-              <span className="text-fg-soft">
-                {live.enabled ? "O produto continua com a versão acima até você publicar." : "Elas ficam salvas e entram no ar quando o plugin for ligado."}
-                {draftNobody && " Atenção: do jeito que está, nenhum estudante veria o plugin."}
-              </span>
-            </p>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={discard} disabled={saving} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-fg-mut hover:text-fg">
-                <RotateCcw className="size-4" /> Descartar
-              </button>
+            ) : (
               <button
                 type="button"
-                onClick={publish}
+                onClick={() => toggleLive(true)}
                 disabled={saving || !canManage}
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 [background:var(--grad-roxo)]"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-[var(--shadow-glow)] transition hover:-translate-y-0.5 disabled:opacity-50 [background:var(--grad-roxo)]"
               >
-                {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                {live.enabled ? "Publicar alterações" : "Salvar alterações"}
+                {saving ? <Loader2 className="size-4 animate-spin" /> : <Power className="size-4" />} Ligar plugin
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setDetails((v) => !v)}
+              aria-expanded={details}
+              aria-controls="a11y-live-details"
+              aria-label={details ? "Esconder detalhes do que está no ar" : "Ver detalhes do que está no ar"}
+              className="grid size-9 place-items-center rounded-full text-fg-mut transition hover:bg-bg-elev hover:text-fg"
+            >
+              <ChevronDown className={cn("size-5 transition-transform", details && "rotate-180")} />
+            </button>
+          </div>
+        </div>
+        {details && (
+          <div id="a11y-live-details" className="grid gap-4 border-t border-line/70 px-4 py-4 md:grid-cols-[1fr_auto] md:items-center md:px-5">
+            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+              <dt className="text-fg-mut">Onde</dt>
+              <dd className="min-w-0 truncate font-medium" title={live.config.scope.hosts.join(", ")}>{liveScope.where}</dd>
+              <dt className="text-fg-mut">Para quem</dt>
+              <dd className="font-medium">{liveScope.who}</dd>
+              <dt className="text-fg-mut">Recursos</dt>
+              <dd className="font-medium">
+                {featureCount} de {FEATURES.length}
+                {live.config.nudge.enabled ? " · convite ligado" : " · convite desligado"}
+              </dd>
+              <dt className="text-fg-mut">Atualização</dt>
+              <dd className="text-fg-soft">
+                Ligar, desligar e publicar chegam ao produto em até 5 minutos.
+                {updatedAt && ` Última alteração em ${new Date(updatedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.`}
+                {!sdkKey && " Este projeto ainda não tem o SDK instalado."}
+              </dd>
+            </dl>
+            <label className={cn("flex items-center gap-2.5 rounded-xl border border-line bg-bg-elev px-3.5 py-2.5 text-sm font-semibold", !canManage && "pointer-events-none opacity-50")}>
+              {saving ? <Loader2 className="size-4 animate-spin text-fg-mut" /> : null}
+              {live.enabled ? "Plugin ligado" : "Plugin desligado"}
+              <Switch checked={live.enabled} onChange={toggleLive} label="Plugin de acessibilidade no ar" />
+            </label>
           </div>
         )}
       </section>
 
+      {/* abas */}
+      <Tabs tabs={TABS} value={tab} onChange={(v) => changeTab(v as Tab)} />
+
       {/* editor + prévia */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <div className="mb-4">
-            <Tabs tabs={TABS} value={tab} onChange={(v) => changeTab(v as Tab)} />
-          </div>
           {tab === "activation" && (
             <ActivationTab config={config} patch={patch} hosts={hosts} canManage={canManage} verification={verification} inviteeCount={inviteeCount} />
           )}
@@ -249,19 +239,8 @@ export function AccessibilityAdmin({
         </div>
 
         <aside className="min-w-0">
-          <div className="sticky top-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="size-4 text-accent" /> Prévia no produto do cliente
-              </p>
-              <span className="text-xs text-fg-mut">ao vivo · não salva nada</span>
-            </div>
-            <LivePreview config={previewConfig} view={view} onView={setView} />
-            <p className="text-xs leading-relaxed text-fg-mut">
-              A prévia roda o mesmo código que vai para o produto, como se fosse um estudante dentro do público escolhido em Ativação, e já
-              mostra o rascunho antes de publicar. Clique nos botões dela à vontade: as escolhas ficam só nesta tela.
-              {view === "face" && " A navegação por rosto pede a câmera do seu computador."}
-            </p>
+          <div className="sticky top-4">
+            <LivePreview config={previewConfig} view={view} onView={setView} host={config.scope.hosts[0] ?? hosts[0]} />
           </div>
         </aside>
       </div>
@@ -270,9 +249,22 @@ export function AccessibilityAdmin({
       {dirty && (
         <div className="sticky bottom-4 z-30 mx-auto w-full max-w-3xl animate-[luumuFade_.2s_ease-out]">
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-bg-elev/95 px-4 py-3 shadow-[var(--shadow-lg)] backdrop-blur">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <span className="size-2 rounded-full bg-aviso" /> Alterações ainda não publicadas
-            </p>
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <span className="size-2 rounded-full bg-aviso" /> Alterações ainda não publicadas
+              </p>
+              <p className="mt-0.5 text-xs text-fg-mut">
+                {draftNobody ? (
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#92400e] dark:text-[#fde047]">
+                    <AlertTriangle className="size-3.5" /> Do jeito que está, nenhum estudante veria o plugin.
+                  </span>
+                ) : live.enabled ? (
+                  "O produto continua com a versão no ar até você publicar."
+                ) : (
+                  "Elas ficam salvas e entram no ar quando o plugin for ligado."
+                )}
+              </p>
+            </div>
             <div className="flex items-center gap-2">
               <button type="button" onClick={discard} disabled={saving} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-fg-mut hover:text-fg">
                 <RotateCcw className="size-4" /> Descartar
