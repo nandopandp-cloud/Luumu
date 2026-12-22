@@ -109,8 +109,8 @@ export function createReaderView(
       (t) => `<button type="button" class="chip" role="radio" aria-checked="${t.id === theme}" data-r="theme" data-v="${t.id}">${t.label}</button>`
     ).join("")}</div>
     <div class="stepper" role="group" aria-label="Tamanho da letra">
-      <button type="button" data-r="size" data-d="-1" aria-label="Diminuir a letra"${size === 0 ? " disabled" : ""}>A−</button>
-      <button type="button" data-r="size" data-d="1" aria-label="Aumentar a letra"${size === SIZES.length - 1 ? " disabled" : ""}>A+</button>
+      <button type="button" data-r="size" data-d="-1" aria-label="A− Diminuir a letra"${size === 0 ? " disabled" : ""}>A−</button>
+      <button type="button" data-r="size" data-d="1" aria-label="A+ Aumentar a letra"${size === SIZES.length - 1 ? " disabled" : ""}>A+</button>
     </div>
     <button type="button" class="chip" data-r="listen">▶ Ouvir</button>
     <button type="button" class="chip" data-r="stop">■ Parar</button>

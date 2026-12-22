@@ -744,8 +744,8 @@ function createWidget(): A11yWidget {
     if (enabled("faceNav") && cfg.launcher.faceShortcut) extras.push(extra("face", "Navegação por rosto", "face", face.active));
     launcher.innerHTML = `<div class="lb-pill">
       ${extras.length ? `<div class="lb-more"><div class="lb-more-in">${extras.join("")}</div></div>` : ""}
-      <button type="button" class="lb lb-main${panelOpen ? " on" : ""}" data-a="open" aria-haspopup="dialog" aria-expanded="${panelOpen}" aria-label="${esc(cfg.launcher.label)}${count ? `, ${count} ${count === 1 ? "ajuste ativo" : "ajustes ativos"}` : ""}${dragAllowed() ? ". Arraste para mover" : ""}"${dragAllowed() ? ` aria-describedby="lu-lb-hint" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"` : ""}>
-        ${icon("access", 32, 2.6)}<span class="lb-label" aria-hidden="true">${esc(cfg.launcher.label)}${dragAllowed() ? " <small>Arraste para mover</small>" : ""}</span>${count ? `<span class="lb-badge" aria-hidden="true">${count}</span>` : ""}</button>
+      <button type="button" class="lb lb-main${panelOpen ? " on" : ""}" data-a="open" aria-haspopup="dialog" aria-expanded="${panelOpen}" aria-label="${esc(cfg.launcher.label)}${dragAllowed() ? ". Arraste para mover" : ""}${count ? `. ${count} ${count === 1 ? "ajuste ativo" : "ajustes ativos"}` : ""}"${dragAllowed() ? ` aria-describedby="lu-lb-hint" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"` : ""}>
+        ${icon("access", 32, 2.6)}<span class="lb-label" aria-hidden="true">${esc(cfg.launcher.label)}${dragAllowed() ? " <small>Arraste para mover</small>" : ""}</span>${count ? ` <span class="lb-badge" aria-hidden="true">${count}</span>` : ""}</button>
     </div>${dragAllowed() ? `<span class="sr" id="lu-lb-hint">Para mover o botão, arraste ou use Shift e as setas.</span>` : ""}`;
     placeLauncher();
   }

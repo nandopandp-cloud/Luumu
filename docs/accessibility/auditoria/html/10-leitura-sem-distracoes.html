@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal do Estudante — página de teste da auditoria</title>
+<style>
+  :root{--ink:#1F2340;--brand:#3B2A8F}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+  .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:10}
+  header.top{position:fixed;top:0;left:0;right:0;height:56px;background:var(--brand);color:#fff;display:flex;align-items:center;gap:24px;padding:0 24px;z-index:5}
+  header.top a{color:#fff}
+  main{max-width:860px;margin:0 auto;padding:80px 24px 120px}
+  a{color:#1D4ED8}
+  :focus-visible{outline:3px solid #1D4ED8;outline-offset:2px}
+  label{display:block;font-weight:600;margin-top:12px}
+  input,select{font:inherit;padding:8px;border:1px solid #6B7280;border-radius:6px}
+  button.page{font:inherit;padding:10px 16px;border-radius:8px;border:0;background:#1D4ED8;color:#fff}
+  .samples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+  .samples div{padding:12px;border-radius:6px;font-weight:600}
+  .spin{width:40px;height:40px;background:#1D4ED8;animation:girar 2s linear infinite}
+  @keyframes girar{to{transform:rotate(360deg)}}
+  #js-anim{width:40px;height:40px;background:#B91C1C;position:relative}
+  .corner{position:fixed;right:30px;bottom:40px;font-size:14px}
+</style>
+<style data-luumu-ui="a11y-style">
+html.lu-a11y-font body *:not([data-luumu-ui]):not([data-luumu-ui] *):not(i):not([class*="icon"]):not([class*="Icon"]):not([class*="material-"]):not([class*="fa-"]):not([class^="fa"]):not(svg *){font-family:"Atkinson Hyperlegible", Verdana, Tahoma, sans-serif!important}
+html.lu-a11y-spacing body *:not([data-luumu-ui]):not([data-luumu-ui] *){letter-spacing:.12em!important;word-spacing:.16em!important;line-height:1.75!important}
+html.lu-a11y-spacing body p:not([data-luumu-ui]):not([data-luumu-ui] *){margin-bottom:2em!important}
+html.lu-a11y-links a[href]:not([data-luumu-ui]):not([data-luumu-ui] *),html.lu-a11y-links [role="link"]:not([data-luumu-ui]):not([data-luumu-ui] *){text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:3px!important;outline:2px solid #4F46E5!important;outline-offset:2px!important;border-radius:3px}
+html.lu-a11y-headings :is(h1,h2,h3,h4,h5,h6,[role="heading"]):not([data-luumu-ui]):not([data-luumu-ui] *){outline:2px dashed #4F46E5!important;outline-offset:4px!important;border-radius:4px}
+html.lu-a11y-still *:not([data-luumu-ui]):not([data-luumu-ui] *),html.lu-a11y-still *:not([data-luumu-ui]):not([data-luumu-ui] *)::before,html.lu-a11y-still *:not([data-luumu-ui]):not([data-luumu-ui] *)::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important;scroll-behavior:auto!important}
+html.lu-a11y-cursor,html.lu-a11y-cursor *:not([data-luumu-ui]):not([data-luumu-ui] *){cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'44'%20height%3D'44'%20viewBox%3D'0%200%2044%2044'%3E%3Cpath%20d%3D'M6%204l30%2015-13%204-5.5%2013z'%20fill%3D'%23111827'%20stroke%3D'white'%20stroke-width%3D'3'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 5 3,auto!important}
+html.lu-a11y-cursor :is(a,button,[role="button"],label,select,summary):not([data-luumu-ui]):not([data-luumu-ui] *),html.lu-a11y-cursor :is(a,button,[role="button"],label,select,summary):not([data-luumu-ui]):not([data-luumu-ui] *) *{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'44'%20height%3D'44'%20viewBox%3D'0%200%2044%2044'%3E%3Cpath%20d%3D'M6%204l30%2015-13%204-5.5%2013z'%20fill%3D'%234F46E5'%20stroke%3D'white'%20stroke-width%3D'3'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 5 3,pointer!important}
+html.lu-a11y-focus :focus:not([data-luumu-ui]):not([data-luumu-ui] *){outline:3px solid #4F46E5!important;outline-offset:3px!important;box-shadow:0 0 0 6px #4F46E540!important;border-radius:4px}
+html.lu-a11y-dark{background:#fff}
+html.lu-a11y-hc,html.lu-a11y-hc body{background:#000!important;color:#fff!important}
+html.lu-a11y-hc body *:not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){background-color:#000!important;background-image:none!important;color:#fff!important;border-color:#fff!important;text-shadow:none!important}
+html.lu-a11y-hc :is(a[href],a[href] *,[role="link"],[role="link"] *):not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){color:#FFF333!important;text-decoration:underline!important}
+html.lu-a11y-hc ::placeholder{color:#D1D5DB!important;opacity:1!important}
+html.lu-a11y-hc :focus-visible:not([data-luumu-ui]):not([data-luumu-ui] *){outline:3px solid #FFF333!important;outline-offset:2px!important}
+html.lu-a11y-dark :is(img,video,canvas,iframe,embed,object,[style*="background-image"]),html.lu-a11y-dark [data-luumu-ui]{filter:invert(1) hue-rotate(180deg)!important}
+html.lu-a11y-dim,html.lu-a11y-dim body{background:#1C1D22!important;color:#E6E3DC!important}
+html.lu-a11y-dim body *:not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){background-color:transparent!important;color:#E6E3DC!important;border-color:#3A3C44!important;text-shadow:none!important;box-shadow:none!important}
+html.lu-a11y-dim :is(h1,h2,h3,h4,h5,h6,[role=heading]):not([data-luumu-ui]):not([data-luumu-ui] *){color:#F5F2EA!important}
+html.lu-a11y-dim :is(a[href],a[href] *,[role=link],[role=link] *):not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){color:#9CC2FF!important}
+html.lu-a11y-dim :is(input,textarea,select,button,[role=button],dialog,[role=dialog],[role=menu],[role=listbox]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#26282E!important}
+html.lu-a11y-dim :is(header,nav,footer,aside,[role=banner],[role=navigation]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#1C1D22!important}
+html.lu-a11y-dim ::placeholder{color:#E6E3DC!important;opacity:.7!important}
+
+html.lu-a11y-night,html.lu-a11y-night body{background:#0A0A0A!important;color:#D9C8A9!important}
+html.lu-a11y-night body *:not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){background-color:transparent!important;color:#D9C8A9!important;border-color:#2E2A22!important;text-shadow:none!important;box-shadow:none!important}
+html.lu-a11y-night :is(h1,h2,h3,h4,h5,h6,[role=heading]):not([data-luumu-ui]):not([data-luumu-ui] *){color:#EADBBE!important}
+html.lu-a11y-night :is(a[href],a[href] *,[role=link],[role=link] *):not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){color:#F0B969!important}
+html.lu-a11y-night :is(input,textarea,select,button,[role=button],dialog,[role=dialog],[role=menu],[role=listbox]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#15130F!important}
+html.lu-a11y-night :is(header,nav,footer,aside,[role=banner],[role=navigation]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#0A0A0A!important}
+html.lu-a11y-night ::placeholder{color:#D9C8A9!important;opacity:.7!important}
+html.lu-a11y-night :is(img,video,picture):not([data-luumu-ui]):not([data-luumu-ui] *){filter:brightness(.82)!important}
+/* destacar conteúdo (page-tools.ts): sombra em vez de fundo, para não mexer no contraste do texto */
+html.lu-a11y-hover .lu-a11y-hl:not([data-luumu-ui]):not([data-luumu-ui] *){outline:3px solid #4F46E5!important;outline-offset:3px!important;box-shadow:0 0 0 7px #4F46E533!important;border-radius:4px}
+/* navegação por atalhos: onde o estudante chegou pisca por um instante */
+.lu-a11y-flash:not([data-luumu-ui]):not([data-luumu-ui] *){outline:4px solid #4F46E5!important;outline-offset:4px!important;box-shadow:0 0 0 10px #4F46E540!important;border-radius:4px}
+.lu-a11y-alt:not([data-luumu-ui]):not([data-luumu-ui] *){outline:3px dashed #4F46E5!important;outline-offset:3px!important}
+html.lu-a11y-picking .lu-a11y-pick{outline:3px dashed #4F46E5!important;outline-offset:4px!important;border-radius:4px;cursor:pointer!important;background-color:#4F46E514!important}
+</style></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="top"><strong>Portal do Estudante</strong>
+  <nav aria-label="Principal"><a href="#aulas">Aulas</a> · <a href="#notas">Notas</a> · <a href="#perfil">Perfil</a></nav>
+</header>
+<main id="conteudo">
+  <h1>Bem-vinda, Ana</h1>
+  <p id="p1">Esta é uma página de teste usada na auditoria de acessibilidade do plugin da Luumu. Ela reproduz uma plataforma escolar simples, sem erros de acessibilidade conhecidos, para que qualquer problema encontrado seja atribuído ao plugin.</p>
+  <h2 id="aulas">Próximas aulas</h2>
+  <ul>
+    <li>Matemática — frações equivalentes (<a href="#a1">abrir aula</a>)</li>
+    <li>Língua Portuguesa — interpretação de texto (<a href="#a2">abrir aula</a>)</li>
+  </ul>
+  <h2 id="notas">Notas do bimestre</h2>
+  <table>
+    <caption>Notas por disciplina</caption>
+    <thead><tr><th scope="col">Disciplina</th><th scope="col">Nota</th></tr></thead>
+    <tbody><tr><td>Matemática</td><td>8,5</td></tr><tr><td>Ciências</td><td>9,0</td></tr></tbody>
+  </table>
+  <h2 id="perfil">Seu perfil</h2>
+  <form onsubmit="return false">
+    <label for="nome">Nome</label><input id="nome" value="Ana Souza" autocomplete="name">
+    <label for="turma">Turma</label><select id="turma"><option>7º A</option><option>7º B</option></select>
+    <p><button class="page" type="submit">Salvar</button></p>
+  </form>
+  <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80'%3E%3Crect width='200' height='80' fill='%23F59E0B'/%3E%3Ccircle cx='40' cy='40' r='24' fill='%23DC2626'/%3E%3Crect x='90' y='20' width='90' height='40' fill='%2316A34A'/%3E%3C/svg%3E" alt="Ilustração com um círculo vermelho e um retângulo verde sobre fundo laranja" width="200" height="80"><figcaption>Figura de exemplo</figcaption></figure>
+    <p>Fim da página de teste.</p>
+  <a class="corner" href="#topo">Voltar ao topo</a>
+</main>
+
+
+<div data-luumu-ui="a11y"><style>
+[data-luumu-ui]{all:initial!important;letter-spacing:normal!important;word-spacing:normal!important;line-height:normal!important;font-size:16px!important;filter:none}
+/* fora do escopo de ativação o host fica [hidden]: precisa vencer o all:initial acima */
+[data-luumu-ui][hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+.root{--acc:#4F46E5;--acc-ink:#fff;--acc-soft:#EEF2FF;--acc-line:#C7D2FE;--bg:#fff;--card:#fff;--fg:#0F172A;--mut:#5B6478;--line:#E2E8F0;--tile:#F1F5F9;--shadow:0 24px 64px rgba(15,23,42,.24),0 4px 12px rgba(15,23,42,.08);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased;text-align:left}
+.root.dark{--bg:#0F172A;--card:#131D35;--fg:#F1F5F9;--mut:#A3AEC4;--line:#24314F;--tile:#1C2742}
+.root{--sheet:#FBFAFF;--ink:#151435;--row-line:#E7E6F2;--sw-off:#7C8297;--ctl-line:#7C8297;--sec-peach:#FAF5EF;--peach-tile:#FCE7CF;--sec-mint:#EEF8F2;--mint-tile:#D3F0DF}
+.root.dark{--sheet:#0F172A;--ink:#F1F5F9;--row-line:#24314F;--sw-off:#7A869E;--ctl-line:#7A869E;--sec-peach:#1E1A16;--peach-tile:#3A2C1C;--sec-mint:#12211A;--mint-tile:#1C3A2B}
+.root.legible{font-family:"Atkinson Hyperlegible", Verdana, Tahoma, sans-serif}
+.root.spacing,.root.spacing *{letter-spacing:.12em!important;word-spacing:.16em!important;line-height:1.75!important}
+.root.spacing p{margin-bottom:2em!important}
+.root.still *,.root.still *::before,.root.still *::after{animation-duration:0s!important;transition-duration:0s!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;text-align:inherit}
+button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- launcher: atalhos (bolinhas soltas) ----------
+   Cores vêm do painel (launcher.colors) como variáveis --lb-* calculadas no widget. O grupo
+   não tem fundo nem borda: o contêiner é transparente, mas cobre o vão entre as bolinhas para
+   o mouse não perder o hover ao subir do botão principal até os atalhos. */
+.launcher{position:fixed;z-index:2147483000;pointer-events:none}
+.lb-pill{position:relative;display:flex;flex-direction:column;align-items:center;padding:4px;border-radius:999px;pointer-events:auto}
+/* no meio da tela: botão principal em cima, atalhos abaixo (como na referência) */
+.launcher.mid .lb-pill{flex-direction:column-reverse}
+/* os atalhos entram pela altura; somem com um atraso curto */
+.lb-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.16,1,.3,1) .12s}
+.lb-more-in{min-height:0;overflow-x:visible;overflow-y:clip;display:flex;flex-direction:column;align-items:center;gap:14px;margin:-8px;padding:8px 8px 22px}
+.launcher.mid .lb-more-in{padding:22px 8px 8px}
+.launcher:hover .lb-more,.launcher:focus-within .lb-more{grid-template-rows:1fr;transition-delay:0s}
+.lb-x{opacity:0;visibility:hidden;transform:scale(.7);transition:opacity .18s ease,transform .25s cubic-bezier(.16,1,.3,1),visibility 0s linear .3s}
+.launcher:hover .lb-x,.launcher:focus-within .lb-x{opacity:1;visibility:visible;transform:none;transition:opacity .22s ease .06s,transform .3s cubic-bezier(.16,1,.3,1) .04s,visibility 0s}
+@media (hover:none){.lb-more{display:none}}
+/* arrastar: só o botão principal acompanha o ponteiro */
+.lb-main{touch-action:none;-webkit-user-select:none;user-select:none}
+.launcher.dragging .lb-more{display:none}
+.launcher.dragging .lb-label{opacity:0!important;visibility:hidden!important}
+.launcher.dragging .lb-main{cursor:grabbing;transform:scale(1.08);transition:none;box-shadow:inset 0 0 0 2.5px var(--lb-main-ring),0 0 30px var(--lb-main-glow),0 18px 34px rgba(15,17,40,.38)}
+.lb-label small{display:block;font-size:11.5px;font-weight:500;margin-top:1px}
+.lb{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;flex:none;transition:transform .2s cubic-bezier(.16,1,.3,1),filter .2s,box-shadow .2s}
+.lb-main{color:var(--lb-main-ink);background:linear-gradient(180deg,var(--lb-main-hi) 0%,var(--lb-main) 48%,var(--lb-main-lo) 100%);box-shadow:inset 0 0 0 2.5px var(--lb-main-ring),0 0 22px var(--lb-main-glow),0 10px 22px rgba(15,17,40,.3)}
+.lb-main:hover{transform:scale(1.05);filter:brightness(1.06)}
+.lb-x{width:60px;height:60px;color:var(--lb-icon);background:linear-gradient(180deg,var(--lb-btn-hi) 0%,var(--lb-btn-lo) 100%);box-shadow:inset 0 0 0 1px var(--lb-line),inset 0 1px 0 rgba(255,255,255,.12),0 10px 22px rgba(15,17,40,.3)}
+.lb-x:hover{filter:brightness(1.12)}
+.lb-x.on{box-shadow:inset 0 0 0 2px var(--lb-main),0 0 16px var(--lb-main-glow)}
+.lb-main.on{box-shadow:inset 0 0 0 2px var(--lb-main-ring),0 0 0 4px var(--lb-main-glow),0 0 26px var(--lb-main-glow)}
+.lb:focus-visible{outline:3px solid #111827;outline-offset:2px;box-shadow:0 0 0 2px #fff,0 0 0 7px #fff}
+.lb-badge{position:absolute;top:-4px;right:-4px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#15803D;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--lb-surface-solid)}
+.launcher.left .lb-badge{right:auto;left:-4px}
+/* rótulo: dica ao lado do botão em foco ou sob o mouse */
+.lb-label{position:absolute;right:calc(100% + 18px);top:50%;transform:translate(6px,-50%);background:var(--lb-surface-solid);color:var(--lb-surface-ink);border:1px solid var(--lb-line);box-shadow:0 10px 24px var(--lb-shade);padding:8px 13px;border-radius:12px;font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,transform .15s,visibility 0s linear .15s}
+.launcher.left .lb-label{right:auto;left:calc(100% + 18px);transform:translate(-6px,-50%)}
+/* com o grupo aberto (mouse em cima ou foco pelo teclado), todos os atalhos mostram o nome */
+.launcher:hover .lb-label,.launcher:focus-within .lb-label,.launcher.labels .lb-main .lb-label{opacity:1;visibility:visible;transform:translate(0,-50%);transition-delay:0s}
+/* só o mouse precisa alcançar a dica; no foco por teclado ela não cobre alvos da página */
+.launcher:hover .lb-label{pointer-events:auto}
+.lb-label::after{content:"";position:absolute;top:0;bottom:0;left:100%;width:20px}
+.launcher.left .lb-label::after{left:auto;right:100%}
+/* Esc dispensa dicas e atalhos (1.4.13); voltam quando o mouse sai ou o foco deixa o botão */
+.launcher.calm .lb-label{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.launcher.calm .lb-more{grid-template-rows:0fr!important}
+.launcher.calm .lb-x{opacity:0!important;visibility:hidden!important}
+/* um elemento da página recebeu foco embaixo do botão: ele sai da frente (2.4.11) */
+.launcher.yield{opacity:.15}
+.launcher.yield .lb-pill{pointer-events:none}
+.launcher:hover .lb-x .lb-label,.launcher:focus-within .lb-x .lb-label{transition-delay:.08s}
+@media (max-width:520px){.lb,.lb-x{width:54px;height:54px}}
+
+/* ---------- painel (layout de referência) ----------
+   Cabeçalho escuro derivado da cor de destaque, folha clara sobreposta, seções com fundo
+   próprio (Leitura lilás, Cores pêssego, Comunicação menta) e linhas brancas. */
+.scrim{position:fixed;inset:0;background:rgba(15,17,40,.42);z-index:2147483001;opacity:0;transition:opacity .25s;pointer-events:none}
+.scrim.open{opacity:1;pointer-events:auto}
+.panel:focus{outline:none}
+.panel{position:fixed;top:0;bottom:0;right:0;width:min(460px,100vw);background:var(--sheet);color:var(--fg);z-index:2147483002;display:flex;flex-direction:column;box-shadow:var(--shadow);transform:translateX(105%);transition:transform .34s cubic-bezier(.16,1,.3,1),visibility 0s .34s;visibility:hidden;overflow:hidden}
+.panel.left{right:auto;left:0;transform:translateX(-105%)}
+.panel.open{transform:none;visibility:visible;transition:transform .34s cubic-bezier(.16,1,.3,1)}
+.p-head{position:relative;flex:none;display:flex;align-items:center;gap:18px;padding:26px 22px 52px 26px;color:#fff;background:linear-gradient(115deg,var(--head-bg) 0%,var(--head-bg) 45%,var(--head-bg2) 100%);overflow:hidden}
+.p-wave{position:absolute;right:0;bottom:0;width:62%;height:100%;color:var(--acc);pointer-events:none}
+.p-logo{position:relative;width:62px;height:62px;border-radius:18px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;flex:none;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.p-logo img{width:100%;height:100%;object-fit:contain;background:#fff;padding:8px}
+.p-hd{position:relative;min-width:0;flex:1}
+.p-title{font-size:26px;font-weight:800;letter-spacing:-.01em;margin:0 0 4px;line-height:1.1;color:#fff}
+.p-sub{color:#fff;font-size:14.5px;line-height:1.4;margin:0;max-width:300px}
+.p-head .x{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.04)}
+.p-head .x:hover{background:rgba(255,255,255,.14)}
+.p-head .x:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.p-body{position:relative;z-index:1;flex:1;overflow:auto;margin-top:-26px;padding:14px 16px 20px;background:var(--sheet);border-radius:26px 26px 0 0;overscroll-behavior:contain}
+.sec{margin-top:10px;padding:12px 10px 10px;border-radius:22px}
+.sec-sub{margin:-8px 0 14px 56px;color:var(--mut);font-size:13px;line-height:1.35}
+.profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prof{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 12px 14px;border-radius:18px;border:2px solid var(--ctl-line);background:var(--acc-soft);color:var(--ink);text-align:center;transition:border-color .15s,transform .15s,box-shadow .15s,background .15s}
+.prof:hover{border-color:var(--acc);transform:translateY(-1px)}
+.prof .pi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--acc);box-shadow:0 2px 8px rgba(20,20,60,.08);margin-bottom:2px}
+.prof strong{font-size:14.5px;line-height:1.25;font-weight:800}
+.prof .pd{font-size:12.5px;line-height:1.35;color:var(--mut)}
+.prof[aria-pressed="true"]{background:var(--card);border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft)}
+.prof[aria-pressed="true"] .pi{background:var(--acc);color:var(--acc-ink)}
+.prof .ck{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:none;place-items:center}
+.prof[aria-pressed="true"] .ck{display:grid}
+.sec-leitura{background:var(--sec-lav)}
+.sec-visual{background:var(--sec-peach)}
+.sec-comunicacao{background:var(--sec-mint)}
+.sec-t{display:flex;align-items:center;gap:14px;font-size:19px;font-weight:800;letter-spacing:-.01em;color:var(--ink);margin:0 0 14px 2px}
+.sec-i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--acc-tile);color:var(--acc);flex:none}
+.sec-visual .sec-i{background:var(--peach-tile);color:var(--ink)}
+.sec-comunicacao .sec-i{background:var(--mint-tile);color:#0F5132}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:0 11px;padding:9px 12px 9px 9px;margin-bottom:8px;border-radius:16px;background:var(--card);border:1px solid var(--row-line);box-shadow:0 1px 2px rgba(20,20,60,.04),0 4px 14px rgba(20,20,60,.04);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.row:last-child{margin-bottom:0}
+.row:hover{border-color:var(--acc-line)}
+.row.on{border-color:var(--acc-line);box-shadow:0 0 0 3px var(--acc-soft)}
+.tile{width:40px;height:40px;border-radius:11px;background:var(--acc-tile);display:grid;place-items:center;flex:none;color:var(--ink)}
+.row.on .tile{background:var(--acc);color:var(--acc-ink)}
+.row-div{width:1px;align-self:stretch;margin:6px 2px;background:var(--row-line);flex:none}
+.txt{flex:1;min-width:0}
+.txt strong{display:block;font-size:15.5px;font-weight:800;line-height:1.25;color:var(--ink)}
+.txt span{display:block;color:var(--mut);font-size:12.75px;margin-top:2px;line-height:1.35}
+/* chave: desligada = trilho vazado com borda e bolinha cinza (≥3:1 com o fundo); ligada = trilho
+   cheio na cor de destaque (≥4,5:1). Os dois estados diferem ≥3:1 entre si (NBR 17225 5.11.4). */
+.sw{width:46px;height:28px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 2px var(--sw-off);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:50%;background:var(--sw-off);transition:transform .2s,background .2s}
+.sw[aria-checked="true"]{background:var(--acc);box-shadow:none}
+.sw[aria-checked="true"]::after{transform:translateX(18px);background:var(--acc-ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin:10px 0 2px;padding-left:63px}
+.row-static{cursor:default}
+.corners .chip{min-height:32px}
+.chip{padding:6px 12px;border-radius:999px;border:1.5px solid var(--ctl-line);font-size:13px;font-weight:700;background:var(--sheet);color:var(--ink)}
+.chip:hover{border-color:var(--acc-line)}
+.chip[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.stepper{display:flex;align-items:center;gap:6px;flex:none}
+.stepper button{width:40px;height:36px;border-radius:10px;border:1.5px solid var(--ctl-line);display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--sheet);color:var(--ink)}
+.stepper button:hover:not(:disabled){border-color:var(--acc)}
+.stepper button:disabled{opacity:.35;cursor:default}
+.p-foot{flex:none;display:flex;gap:12px;padding:16px 18px 10px;border-top:1px solid var(--row-line);background:var(--sheet)}
+.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 16px;border-radius:14px;font-weight:800;font-size:16px;text-align:center}
+.btn.ghost{border:1.5px solid var(--ctl-line);background:var(--card);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--acc-line)}
+.btn.primary{background:var(--acc);color:var(--acc-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.powered{font-size:12px;color:var(--mut);text-align:center;padding:2px 0 12px;background:var(--sheet)}
+.empty{color:var(--mut);font-size:14px;padding:12px 0}
+@media (max-width:520px){.p-foot{gap:10px;padding:14px 14px 8px}.btn{font-size:15px;gap:8px;padding:0 10px;white-space:nowrap}.p-head{padding:22px 18px 46px 18px;gap:14px}.p-logo{width:52px;height:52px;border-radius:15px}.p-title{font-size:22px}.p-sub{font-size:13.5px}.chips{padding-left:0}}
+
+/* ---------- aviso ---------- */
+.toast{position:fixed;top:22px;left:50%;transform:translate(-50%,-16px);background:#111827;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;display:flex;gap:10px;align-items:center;z-index:2147483009;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 12px 32px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- máscara e régua ---------- */
+.mask{position:fixed;left:0;right:0;background:rgba(15,23,42,.66);pointer-events:none;z-index:2147482990}
+.mask-top{top:0}
+.mask-bot{bottom:0}
+.guide{position:fixed;left:0;right:0;height:8px;background:var(--acc);opacity:.9;border-radius:4px;pointer-events:none;z-index:2147482991;box-shadow:0 0 0 2px #fff,0 6px 18px rgba(15,23,42,.35)}
+
+/* ---------- modais (convite e navegação por rosto) ---------- */
+.mwrap{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:2147483006;padding:16px;animation:lu-fade .2s ease-out}
+.modal{position:relative;background:var(--bg);color:var(--fg);border-radius:28px;max-width:540px;width:100%;padding:36px 32px 28px;box-shadow:var(--shadow);text-align:center;max-height:calc(100vh - 32px);overflow:auto;animation:lu-pop .28s cubic-bezier(.16,1,.3,1)}
+.modal .x{position:absolute;top:10px;right:10px;min-width:36px;min-height:36px;display:grid;place-items:center;border-radius:10px}
+.m-icon{width:112px;height:112px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;margin:4px auto 20px;box-shadow:0 0 0 14px var(--acc-soft)}
+.m-title{font-size:27px;font-weight:800;margin:0 0 8px;letter-spacing:-.01em;line-height:1.2}
+.m-text{color:var(--mut);font-size:16.5px;margin:0 auto 22px;max-width:440px}
+.steps{display:flex;flex-direction:column;gap:10px;text-align:left;margin-bottom:16px}
+.step{display:flex;gap:14px;align-items:center;background:var(--acc-soft);border-radius:16px;padding:14px 16px;font-size:15.5px;line-height:1.4}
+.root.dark .step{background:var(--tile)}
+.step .si{width:38px;height:38px;border-radius:11px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;flex:none}
+.priv{display:flex;gap:10px;align-items:flex-start;color:#15803D;font-size:14px;text-align:left;margin:0 0 22px}
+.root.dark .priv{color:#4ADE80}
+.m-actions{display:flex;gap:12px}
+.sugg{display:flex;gap:14px;align-items:center;text-align:left;border:1.5px solid var(--acc-line);border-radius:18px;padding:14px 16px;margin:0 0 22px;background:var(--acc-soft)}
+.root.dark .sugg{background:var(--tile)}
+.sugg .pi{width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--acc);display:grid;place-items:center;flex:none}
+.sugg small{display:block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.sugg strong{display:block;font-size:16px}
+.sugg span{display:block;font-size:13.5px;color:var(--mut)}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:lu-spin .8s linear infinite}
+
+/* ---------- convite (medidas do layout de referência, num modal de ~1000×613) ---------- */
+.mwrap:has(.nudge){background:rgba(17,19,48,.55)}
+.nudge{position:relative;display:grid;grid-template-columns:clamp(220px,24vw,335px) minmax(0,1fr);column-gap:22px;align-items:start;width:min(1000px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:55px 40px 51px 36px;border-radius:28px;background:var(--n-bg);color:var(--n-ink);box-shadow:0 30px 80px rgba(15,17,40,.35);animation:lu-pop .3s cubic-bezier(.16,1,.3,1)}
+.nudge.no-art{grid-template-columns:minmax(0,1fr);width:min(700px,100%);padding:56px 48px 48px}
+.n-x{position:absolute;top:22px;right:22px;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--n-ink)}
+.n-x:hover{background:var(--acc-soft)}
+.n-art img{display:block;width:100%;height:auto}
+/* padding-bottom: quando o texto fica mais alto que a ilustração (telas menores), os botões não encostam nos cartões */
+.n-body{min-width:0;padding-top:21px;padding-bottom:28px}
+.n-title{margin:0;padding-right:28px;font-size:clamp(28px,2.7vw,40px);line-height:1.25;font-weight:800;letter-spacing:-.015em;color:var(--n-ink);text-wrap:balance}
+.n-bar{display:block;width:84px;height:8px;border-radius:4px;background:#FE8916;margin:20px 0 26px}
+.n-text{margin:0;font-size:clamp(17px,1.5vw,22px);line-height:1.32;color:var(--n-ink2)}
+.n-text strong{font-weight:800;color:var(--n-ink)}
+.nudge:focus{outline:none}
+.n-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:34px 0 0;padding:0;list-style:none}
+.n-card{position:relative;min-height:108px;padding:14px 16px;border-radius:18px;background:var(--acc-soft);color:var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;transition:transform .15s,box-shadow .15s,background .15s}
+.n-card strong{font-size:clamp(14px,1.2vw,17px);line-height:1.25;font-weight:700;color:var(--n-ink)}
+/* os perfis do convite já vêm marcados (não são clicáveis): o estudante só aceita ou dispensa */
+.n-card.on{background:var(--n-bg);box-shadow:inset 0 0 0 2px var(--acc),0 6px 16px rgba(82,85,232,.18)}
+.n-ck{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:none;place-items:center}
+.n-card.on .n-ck{display:grid}
+.n-actions{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:26px;margin-top:4px}
+.nudge.no-art .n-actions{margin-top:44px}
+.n-btn{height:58px;border-radius:14px;font-size:clamp(17px,1.4vw,20px);font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 24px;text-align:center}
+.n-btn.ghost{flex:0 1 215px;background:#fff;color:var(--n-ink);border:1.5px solid #7C8297}
+.n-btn.ghost:hover{border-color:var(--acc)}
+.n-btn.primary{flex:0 1 375px;background:var(--acc);color:var(--acc-ink)}
+.n-btn.primary:hover{filter:brightness(1.07)}
+.root.dark .n-btn.ghost{background:transparent;border-color:var(--line)}
+@media (max-width:860px){
+  .nudge{grid-template-columns:minmax(0,1fr);padding:30px 22px 24px;border-radius:24px}
+  .n-art{justify-self:center;width:min(170px,46%);margin-bottom:6px}
+  .n-body{padding-top:0}
+  .n-title{font-size:26px;padding-right:36px}
+  .n-bar{margin:14px 0 16px}
+  .n-text{font-size:16.5px}
+  .n-cards{gap:10px;margin-top:22px}
+  .n-card{min-height:92px;padding:12px 8px}
+  .n-actions{flex-direction:column-reverse;gap:10px;margin-top:22px}
+  .n-actions .n-btn{flex:0 0 auto;width:100%;height:52px}
+  .n-card strong{font-size:13.5px}
+}
+
+/* ---------- navegação por rosto ---------- */
+.fn-cursor{position:fixed;left:0;top:0;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;pointer-events:none;z-index:2147483008;background:conic-gradient(var(--acc) calc(var(--p,0) * 1turn),rgba(255,255,255,.35) 0);box-shadow:0 0 0 3px #fff,0 4px 14px rgba(0,0,0,.35);transition:transform .12s}
+.fn-cursor::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px var(--acc)}
+.fn-cursor.click{transform:scale(.7)}
+.fn-cam{position:fixed;bottom:24px;right:96px;width:212px;border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:var(--shadow);z-index:2147483003;animation:lu-pop .28s cubic-bezier(.16,1,.3,1)}
+.fn-cam.left{right:auto;left:96px}
+.fn-cam video{display:block;width:100%;height:150px;object-fit:cover;transform:scaleX(-1);background:#0F172A}
+.fn-cam .fn-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;font-size:13px;font-weight:700}
+.fn-cam .fn-bar > span{flex:1;display:flex;align-items:center;gap:6px}
+.fn-cam .dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
+.fn-cam .fn-bar button{padding:6px 10px;border-radius:9px;background:var(--tile);font-weight:800;font-size:12.5px}
+
+/* ---------- linhas de ação do painel (abrem uma janela) ---------- */
+.act{flex:none;min-height:36px;padding:0 14px;border-radius:10px;border:1.5px solid var(--ctl-line);background:var(--sheet);color:var(--ink);font-weight:800;font-size:13.5px}
+.act:hover{border-color:var(--acc)}
+
+/* ---------- janelas de ferramenta (atalhos e estrutura da página) ---------- */
+.modal.tool{text-align:left;max-width:560px;padding:30px 28px 24px}
+.modal.tool .m-title{padding-right:44px}
+.modal.tool .m-text{margin:0 0 16px;max-width:none}
+.tool-x,.rv-x{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:inherit;border:1.5px solid var(--ctl-line)}
+.tool-x:hover,.rv-x:hover{border-color:var(--acc)}
+.keys{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px}
+.keys li{display:flex;align-items:center;gap:14px;font-size:15.5px}
+kbd{min-width:44px;padding:5px 10px;border-radius:9px;border:1.5px solid var(--ctl-line);border-bottom-width:3px;background:var(--tile);font:800 14px/1.2 inherit;text-align:center;white-space:nowrap}
+.st-tabs{padding-left:0;margin:0 0 12px}
+.st-tabs .chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.st-list{list-style:none;margin:0;padding:0;max-height:min(56vh,520px);overflow:auto;border:1px solid var(--line);border-radius:14px}
+.st-list li + li{border-top:1px solid var(--line)}
+.st-list button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;font-size:15px;line-height:1.35}
+.st-list button:hover{background:var(--acc-soft)}
+.st-b{flex:none;min-width:30px;padding:2px 6px;border-radius:7px;background:var(--acc-soft);color:var(--acc);font-size:12px;font-weight:800;text-align:center}
+.root.dark .st-b{background:var(--tile)}
+
+/* ---------- falar e preencher: microfone junto do campo em foco ---------- */
+.dic{position:fixed;z-index:2147482995;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--acc-ink);box-shadow:0 0 0 2px #fff,0 6px 16px rgba(15,23,42,.3)}
+.dic:hover{filter:brightness(1.08)}
+.dic.rec{background:#B91C1C;color:#fff;animation:lu-pulse 1.2s ease-in-out infinite}
+.dic-dot{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #B91C1C}
+@keyframes lu-pulse{50%{box-shadow:0 0 0 2px #fff,0 0 0 9px rgba(185,28,28,.28)}}
+
+/* ---------- teclado virtual ---------- */
+.vk{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(860px,100vw);z-index:2147483004;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(15,23,42,.25);padding:10px 10px 14px;display:flex;flex-direction:column;gap:6px;-webkit-user-select:none;user-select:none}
+.vk-row{display:flex;gap:6px;justify-content:center}
+.vk-k{flex:1 1 0;min-width:0;max-width:72px;height:46px;border-radius:10px;border:1.5px solid var(--ctl-line);border-bottom-width:3px;background:var(--card);font-size:18px;font-weight:700;display:grid;place-items:center;color:var(--fg)}
+.vk-k:hover{border-color:var(--acc);background:var(--acc-soft)}
+.vk-k:active{transform:translateY(1px)}
+.vk-w{max-width:96px;font-size:16px}
+.vk-w.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.vk-space{flex:4 1 0;max-width:none;font-size:15px}
+.vk-hide{color:var(--mut)}
+@media (max-width:520px){.vk-k{height:40px;font-size:16px}.vk-row{gap:4px}.vk{padding:8px 6px 10px}}
+
+.vk-open{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483004;padding:10px 18px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:15px;box-shadow:0 0 0 2px #fff,0 8px 22px rgba(15,23,42,.3)}
+
+/* ---------- números nos itens (navegação por teclado) ----------
+   Amarelo e preto: legível sobre qualquer fundo do site (≥ 15:1). */
+.hints{position:fixed;inset:0;z-index:2147482993;pointer-events:none}
+.hint{position:absolute;min-width:17px;height:17px;padding:0 4px;border-radius:5px;background:#FFE14D;color:#111;border:1.5px solid #111;font:800 11px/14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.hint.match{background:#111;color:#FFE14D;border-color:#FFE14D}
+.hint.exact{background:#15803D;color:#fff;border-color:#fff;transform:scale(1.2)}
+.hint.dim{background:#E5E7EB;color:#374151;border-color:#6B7280;box-shadow:none}
+.hint-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483003;padding:10px 18px;border-radius:14px;background:#111827;color:#fff;font-size:15px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.hint-bar strong{color:#FFE14D;font-size:18px}
+
+/* ---------- ampliador de texto e texto alternativo ---------- */
+.mag,.alt-tip{position:fixed;left:0;top:0;z-index:2147482992;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.35)}
+.mag{max-width:min(680px,calc(100vw - 16px));padding:14px 18px;background:#111827;color:#fff;font-size:30px;line-height:1.3;font-weight:600;border:3px solid var(--acc)}
+.alt-tip{max-width:min(420px,calc(100vw - 16px));padding:10px 14px;background:#FFFBEB;color:#422006;font-size:16px;line-height:1.35;font-weight:600;border:2px solid #B45309}
+
+/* ---------- leitura sem distrações ---------- */
+.rv{position:fixed;inset:0;z-index:2147483005;overflow:auto;--rv-bg:#16171B;--rv-fg:#E6E3DC;--rv-mut:#A8A49B;--rv-line:#33353C;--rv-bar:#1E2025;background:var(--rv-bg);color:var(--rv-fg);animation:lu-fade .2s ease-out}
+.rv-light{--rv-bg:#FFFFFF;--rv-fg:#1F2328;--rv-mut:#5B6270;--rv-line:#E3E5EA;--rv-bar:#F6F7F9}
+.rv-sepia{--rv-bg:#F6EEDC;--rv-fg:#3B2F22;--rv-mut:#6E5D48;--rv-line:#E2D5BA;--rv-bar:#EFE4CC}
+.rv:focus{outline:none}
+.rv-bar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 20px;background:var(--rv-bar);border-bottom:1px solid var(--rv-line)}
+.rv-name{display:flex;align-items:center;gap:10px;font-size:16px}
+.rv-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rv .chips{width:auto;margin:0;padding:0}
+.rv .chip,.rv .stepper button,.rv-x{background:transparent;color:var(--rv-fg);border-color:var(--rv-line)}
+.rv .chip[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.rv-doc{max-width:70ch;margin:0 auto;padding:36px 22px 80px;font-size:var(--rv-size,20px);line-height:1.7}
+.rv-doc p,.rv-doc blockquote,.rv-doc pre,.rv-doc figure{margin:0 0 1.1em}
+.rv-doc .rv-li{padding-left:1.2em;position:relative}
+.rv-doc .rv-li::before{content:"•";position:absolute;left:0}
+.rv-doc :is(h2,h3,h4,h5,h6){line-height:1.3;margin:1.5em 0 .6em}
+.rv-doc .rv-title{font-size:1.6em;margin-top:0}
+.rv-doc blockquote{border-left:4px solid var(--rv-line);padding-left:1em;color:var(--rv-mut)}
+.rv-doc pre{white-space:pre-wrap;font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;background:var(--rv-bar);padding:12px;border-radius:10px}
+.rv-doc img{max-width:100%;height:auto;border-radius:10px}
+.rv-doc figcaption{font-size:.8em;color:var(--rv-mut);margin-top:6px}
+.rv-empty{color:var(--rv-mut)}
+.root.legible .rv-doc{font-family:"Atkinson Hyperlegible", Verdana, Tahoma, sans-serif}
+
+@keyframes lu-fade{from{opacity:0}}
+@keyframes lu-pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@keyframes lu-spin{to{transform:rotate(360deg)}}
+@media (max-width:520px){
+  .chips{padding-left:0}
+  .modal{padding:30px 20px 22px;border-radius:24px}
+  .m-actions{flex-direction:column-reverse}
+  .fn-cam{right:16px;left:auto;bottom:96px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important}}
+</style><div class="root" lang="pt-BR" style="--acc: #4F46E5; --acc-ink: #FFFFFF; --acc-soft: #ededfc; --acc-line: #c1bef6; --head-bg: #211d60; --head-bg2: #2f2a89; --acc-tile: #eae9fc; --sec-lav: #f3f2fd; --n-bg: #fbfafe; --n-ink: #0E0D35; --n-ink2: #22213F;"><div role="region" aria-label="Recursos de acessibilidade" style="--lb-main: #4F46E5; --lb-main-hi: #766feb; --lb-main-lo: #3e37b3; --lb-main-ring: #9994f0; --lb-main-glow: #4F46E58C; --lb-main-ink: #FFFFFF; --lb-surface: #141620F0; --lb-surface-solid: #141620; --lb-surface-ink: #FFFFFF; --lb-btn-hi: #40434f; --lb-btn-lo: #232630; --lb-icon: #FFFFFF; --lb-line: rgba(255,255,255,.09); --lb-shade: rgba(6,8,18,.45); inset: auto 20px 24px auto;" class="launcher"><div class="lb-pill">
+      <div class="lb-more"><div class="lb-more-in"><button type="button" class="lb lb-x" data-a="libras" aria-pressed="false" aria-label="Libras">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0"></path><path d="M14 10V4a2 2 0 0 0-4 0v2"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg><span class="lb-label" aria-hidden="true">Libras</span></button><button type="button" class="lb lb-x" data-a="face" aria-pressed="false" aria-label="Navegação por rosto">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7.5V5.5A2.5 2.5 0 0 1 5.5 3h2M16.5 3h2A2.5 2.5 0 0 1 21 5.5v2M21 16.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M7.5 21h-2A2.5 2.5 0 0 1 3 18.5v-2"></path><circle cx="12" cy="12.6" r="5.4"></circle><path d="M7.4 10.6c1.6-.2 2.9-1.2 3.4-2.6.9 1.1 2.6 1.8 4.4 1.6.5 0 1-.1 1.4-.3"></path><path d="M10.1 12.6h.01M13.9 12.6h.01"></path><path d="M10.4 14.9a2.3 2.3 0 0 0 3.2 0"></path></svg><span class="lb-label" aria-hidden="true">Navegação por rosto</span></button></div></div>
+      <button type="button" class="lb lb-main" data-a="open" aria-haspopup="dialog" aria-expanded="false" aria-label="Acessibilidade. Arraste para mover" aria-describedby="lu-lb-hint" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="4.4" r="2.1" fill="currentColor" stroke="none"></circle><path d="M4.6 8.7h14.8M12 8.7v5.3M12 14l-3.4 6.6M12 14l3.4 6.6"></path></svg><span class="lb-label" aria-hidden="true">Acessibilidade <small>Arraste para mover</small></span></button>
+    </div><span class="sr" id="lu-lb-hint">Para mover o botão, arraste ou use Shift e as setas.</span></div><div class="scrim"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="lu-a11y-title" tabindex="-1">
+<div class="p-head">
+  <svg class="p-wave" viewBox="0 0 240 140" preserveAspectRatio="none" aria-hidden="true"><path d="M70 140C112 112 132 52 240 30V140Z" fill="currentColor" opacity=".55"></path><path d="M118 140C150 118 175 84 240 74V140Z" fill="currentColor"></path></svg>
+  <span class="p-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="4.4" r="2.1" fill="currentColor" stroke="none"></circle><path d="M4.6 8.7h14.8M12 8.7v5.3M12 14l-3.4 6.6M12 14l3.4 6.6"></path></svg></span>
+  <div class="p-hd"><h2 class="p-title" id="lu-a11y-title">Acessibilidade</h2><p class="p-sub">Personalize a plataforma do seu jeito. Suas escolhas ficam salvas na sua conta.</p></div>
+  <button type="button" class="x" data-a="close" data-k="close" aria-label="Fechar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div class="p-body">
+  <section class="sec sec-perfis" aria-labelledby="lu-sec-perfis"><h3 class="sec-t" id="lu-sec-perfis"><span class="sec-i" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="4.4" r="2.1" fill="currentColor" stroke="none"></circle><path d="M4.6 8.7h14.8M12 8.7v5.3M12 14l-3.4 6.6M12 14l3.4 6.6"></path></svg></span>Perfis de acessibilidade</h3>
+        <p class="sec-sub">Ligue vários recursos de uma vez. Dá para combinar perfis.</p>
+        <div class="profiles"><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="ouvir" data-k="pf:ouvir"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7c2 0 3.8.7 5.2 1.7M22 12s-3.6 7-10 7c-2 0-3.8-.7-5.2-1.7"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path><path d="M3 3l18 18"></path></svg></span><strong>Usuário cego (leitor de tela)</strong><span class="pd">Ativa o leitor de texto, a navegação por teclado e os atalhos de navegação.</span></button><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="visao" data-k="pf:visao"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.6-4.6M11 8v6M8 11h6"></path></svg></span><strong>Baixa visão</strong><span class="pd">Amplia o texto, sublinha links e títulos, aumenta o contraste e o cursor.</span></button><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="ritmo" data-k="pf:ritmo"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0"></path><path d="M14 10V4a2 2 0 0 0-4 0v2"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg></span><strong>Habilidades motoras</strong><span class="pd">Ativa a navegação por teclado, o cursor grande, destaca os links e permite preencher campos falando.</span></button><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="cores" data-k="pf:cores"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span><strong>Daltonismo</strong><span class="pd">Ativa o modo daltonismo e destaca os links.</span></button><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="calma" data-k="pf:calma"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 3A3 3 0 0 0 6.5 6v.2A3 3 0 0 0 4 9.2a3 3 0 0 0 .5 5.3A3 3 0 0 0 7 19.5a3 3 0 0 0 5 .5V4.5A2.5 2.5 0 0 0 9.5 3z"></path><path d="M14.5 3a3 3 0 0 1 3 3v.2A3 3 0 0 1 20 9.2a3 3 0 0 1-.5 5.3A3 3 0 0 1 17 19.5a3 3 0 0 1-5 .5"></path><path d="M8.5 9.5h1.5M14 9.5h1.5M8.5 14h1.5M14 14h1.5"></path></svg></span><strong>Epilepsia</strong><span class="pd">Diminui a saturação e bloqueia as animações.</span></button><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="foco" data-k="pf:foco"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle></svg></span><strong>TDAH</strong><span class="pd">Bloqueia as animações, ativa a máscara e o guia de leitura e destaca o conteúdo sob o mouse.</span></button><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="leitura" data-k="pf:leitura"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 5.2c2.6-1.3 6-1.1 8.5.8v13.4c-2.5-1.9-5.9-2.1-8.5-.8z"></path><path d="M21.5 5.2c-2.6-1.3-6-1.1-8.5.8v13.4c2.5-1.9 5.9-2.1 8.5-.8z"></path></svg></span><strong>Dislexia</strong><span class="pd">Fonte legível, texto maior e mais espaço entre letras e linhas.</span></button><button type="button" class="prof" aria-pressed="false" data-a="profile" data-id="libras" data-k="pf:libras"><span class="ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="pi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18.5a3.5 3.5 0 1 0 7 0c0-1.6.9-2.5 2.2-3.8"></path><path d="M17.8 14.5c.7-1.1 1.2-2.2 1.2-3.5a7 7 0 0 0-11.4-5.5"></path><path d="M6.4 7.2A7 7 0 0 0 5 11"></path><path d="M2 2l20 20"></path></svg></span><strong>Deficiência auditiva</strong><span class="pd">Ativa a tradução dos textos em Libras (VLibras).</span></button></div></section>
+  <section class="sec sec-navegacao" aria-labelledby="lu-sec-navegacao"><h3 class="sec-t" id="lu-sec-navegacao"><span class="sec-i" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3l14 7-6.2 2L11 18.5z"></path></svg></span>Navegação e interação</h3><div class="row" data-row="bigCursor"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3l14 7-6.2 2L11 18.5z"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-bigCursor">Cursor grande</strong><span>Um cursor maior e mais fácil de encontrar</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-bigCursor" data-a="toggle" data-id="bigCursor" data-k="sw:bigCursor"></button></div><div class="row" data-row="stopAnimations"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-stopAnimations">Pausar animações</strong><span>Reduz movimentos e efeitos da tela</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-stopAnimations" data-a="toggle" data-id="stopAnimations" data-k="sw:stopAnimations"></button></div><div class="row" data-row="focusRing"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-focusRing">Navegação por teclado</strong><span>Um número em cada link, botão e campo: digite o número para ir até ele. O foco do Tab fica bem visível</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-focusRing" data-a="toggle" data-id="focusRing" data-k="sw:focusRing"></button></div><div class="row" data-row="keyNav"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6v12a3 3 0 103-3H6a3 3 0 103 3V6a3 3 0 10-3 3h12a3 3 0 10-3-3"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-keyNav">Navegação por atalhos</strong><span>Uma tecla leva ao próximo título, link, botão ou campo (? mostra a lista)</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-keyNav" data-a="toggle" data-id="keyNav" data-k="sw:keyNav"></button></div><div class="row" data-row="pageStructure"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12h-8M21 6H8M21 18h-8M3 6v4c0 1.1.9 2 2 2h3M3 10v6c0 1.1.9 2 2 2h3"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-pageStructure">Estrutura da página</strong><span>Lista os títulos, regiões e links para ir direto ao ponto</span></div>
+        <button type="button" class="act" aria-haspopup="dialog" aria-describedby="lb-pageStructure" data-a="toggle" data-id="pageStructure" data-k="act:pageStructure">Ver estrutura</button></div><div class="row" data-row="faceNav"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7.5V5.5A2.5 2.5 0 0 1 5.5 3h2M16.5 3h2A2.5 2.5 0 0 1 21 5.5v2M21 16.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M7.5 21h-2A2.5 2.5 0 0 1 3 18.5v-2"></path><circle cx="12" cy="12.6" r="5.4"></circle><path d="M7.4 10.6c1.6-.2 2.9-1.2 3.4-2.6.9 1.1 2.6 1.8 4.4 1.6.5 0 1-.1 1.4-.3"></path><path d="M10.1 12.6h.01M13.9 12.6h.01"></path><path d="M10.4 14.9a2.3 2.3 0 0 0 3.2 0"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-faceNav">Navegação por rosto</strong><span>Controle o cursor com movimentos da cabeça</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-faceNav" data-a="toggle" data-id="faceNav" data-k="sw:faceNav"></button></div><div class="row" data-row="dictation"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"></path><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-dictation">Falar e preencher</strong><span>Preencha campos de texto falando, pelo microfone</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-dictation" data-a="toggle" data-id="dictation" data-k="sw:dictation"></button></div><div class="row" data-row="virtualKeyboard"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-virtualKeyboard">Teclado virtual</strong><span>Um teclado na tela para digitar com o mouse ou com a cabeça</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-virtualKeyboard" data-a="toggle" data-id="virtualKeyboard" data-k="sw:virtualKeyboard"></button></div><div class="row row-static" role="group" aria-labelledby="lb-pos"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3l14 7-6.2 2L11 18.5z"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+      <div class="txt"><strong id="lb-pos">Posição do botão</strong><span>Leve o botão de acessibilidade para outro canto da tela</span></div>
+      <div class="chips corners"><button type="button" class="chip" data-a="corner" data-v="tl" data-k="corner:tl" aria-label="Mover o botão para o canto superior esquerdo">↖ Superior esquerdo</button><button type="button" class="chip" data-a="corner" data-v="tr" data-k="corner:tr" aria-label="Mover o botão para o canto superior direito">↗ Superior direito</button><button type="button" class="chip" data-a="corner" data-v="bl" data-k="corner:bl" aria-label="Mover o botão para o canto inferior esquerdo">↙ Inferior esquerdo</button><button type="button" class="chip" data-a="corner" data-v="br" data-k="corner:br" aria-label="Mover o botão para o canto inferior direito">↘ Inferior direito</button></div></div></section><section class="sec sec-leitura" aria-labelledby="lu-sec-leitura"><h3 class="sec-t" id="lu-sec-leitura"><span class="sec-i" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 5.2c2.6-1.3 6-1.1 8.5.8v13.4c-2.5-1.9-5.9-2.1-8.5-.8z"></path><path d="M21.5 5.2c-2.6-1.3-6-1.1-8.5.8v13.4c2.5-1.9 5.9-2.1 8.5-.8z"></path></svg></span>Leitura</h3><div class="row" data-row="readingMask"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M3 10h18M3 14h18"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-readingMask">Máscara de leitura</strong><span>Escurece a tela e destaca apenas a linha de leitura</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-readingMask" data-a="toggle" data-id="readingMask" data-k="sw:readingMask"></button></div><div class="row" data-row="readingGuide"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16"></path><circle cx="12" cy="12" r="2.6"></circle></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-readingGuide">Guia de leitura</strong><span>Uma régua que acompanha o cursor</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-readingGuide" data-a="toggle" data-id="readingGuide" data-k="sw:readingGuide"></button></div><div class="row" data-row="textReader"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-textReader">Leitor de texto</strong><span>Clique em um texto para ouvir o conteúdo</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-textReader" data-a="toggle" data-id="textReader" data-k="sw:textReader"></button></div><div class="row" data-row="readerView"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7v14M16 12h2M16 8h2"></path><path d="M3 18a1 1 0 01-1-1V4a1 1 0 011-1h5a4 4 0 014 4 4 4 0 014-4h5a1 1 0 011 1v13a1 1 0 01-1 1h-6a3 3 0 00-3 3 3 3 0 00-3-3z"></path><path d="M6 12h2M6 8h2"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-readerView">Leitura sem distrações</strong><span>Abre só o texto principal da página, sem menus nem anúncios</span></div>
+        <button type="button" class="act" aria-haspopup="dialog" aria-describedby="lb-readerView" data-a="toggle" data-id="readerView" data-k="act:readerView">Abrir leitura</button></div><div class="row" data-row="magnifier"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.3-4.3M8 9h6M11 9v5"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-magnifier">Ampliador de texto</strong><span>Mostra em letras grandes o texto sob o mouse ou o foco</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-magnifier" data-a="toggle" data-id="magnifier" data-k="sw:magnifier"></button></div><div class="row" data-row="altText"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="M21 15l-3.1-3.1a2 2 0 00-2.8 0L6 21"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-altText">Texto alternativo</strong><span>Mostra a descrição das imagens ao passar o mouse ou focar</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-altText" data-a="toggle" data-id="altText" data-k="sw:altText"></button></div><div class="row" data-row="legibleFont"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-legibleFont">Fonte legível</strong><span>Letras mais fáceis de diferenciar</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-legibleFont" data-a="toggle" data-id="legibleFont" data-k="sw:legibleFont"></button></div><div class="row" data-row="spacing"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h18M3 12h18M3 17h18"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-spacing">Espaçamento</strong><span>Mais espaço entre letras, palavras e linhas</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-spacing" data-a="toggle" data-id="spacing" data-k="sw:spacing"></button></div><div class="row"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18l5-12 5 12M5 14h6M17 9v8M14.5 11.5L17 9l2.5 2.5"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-textSize">Tamanho do texto</strong><span aria-live="polite">Aumenta as letras da página · 100%</span></div>
+        <div class="stepper" role="group" aria-labelledby="lb-textSize">
+          <button type="button" data-a="size" data-d="-1" data-k="size-" aria-label="A− Diminuir texto" disabled="">A−</button>
+          <button type="button" data-a="size" data-d="1" data-k="size+" aria-label="A+ Aumentar texto">A+</button>
+        </div></div></section><section class="sec sec-visual" aria-labelledby="lu-sec-visual"><h3 class="sec-t" id="lu-sec-visual"><span class="sec-i" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 010 18z" fill="currentColor"></path></svg></span>Cores e contraste</h3><div class="row" data-row="contrast"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 010 18z" fill="currentColor"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-contrast">Contraste</strong><span>Alto contraste: fundo preto, texto branco e links amarelos</span></div>
+        <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-contrast" data-a="toggle" data-id="contrast" data-k="sw:contrast"></button>
+        </div><div class="row" data-row="darkReading"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="15" r="4"></circle><circle cx="18" cy="15" r="4"></circle><path d="M14 15a2 2 0 00-4 0M2.5 13L5 7c.7-1.3 1.4-2 3-2M21.5 13L19 7c-.7-1.3-1.5-2-3-2"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-darkReading">Modo leitura escuro</strong><span>Tons escuros e suaves para ler com menos brilho</span></div>
+        <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-darkReading" data-a="toggle" data-id="darkReading" data-k="sw:darkReading"></button>
+        </div><div class="row" data-row="saturation"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3s6 6.4 6 11a6 6 0 01-12 0c0-4.6 6-11 6-11z"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-saturation">Saturação</strong><span>Cores mais suaves, mais vivas ou em preto e branco</span></div>
+        <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-saturation" data-a="toggle" data-id="saturation" data-k="sw:saturation"></button>
+        </div><div class="row" data-row="colorBlind"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-colorBlind">Modo daltonismo</strong><span>Ajusta as cores para ficarem mais fáceis de distinguir</span></div>
+        <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-colorBlind" data-a="toggle" data-id="colorBlind" data-k="sw:colorBlind"></button>
+        </div><div class="row" data-row="highlightLinks"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-highlightLinks">Destacar links</strong><span>Sublinha e realça tudo que é clicável</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-highlightLinks" data-a="toggle" data-id="highlightLinks" data-k="sw:highlightLinks"></button></div><div class="row" data-row="highlightHeadings"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4v16M18 4v16M6 12h12"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-highlightHeadings">Destacar títulos</strong><span>Marca os títulos para achar as seções</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-highlightHeadings" data-a="toggle" data-id="highlightHeadings" data-k="sw:highlightHeadings"></button></div><div class="row" data-row="highlightHover"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 11l-6 6v3h9l3-3"></path><path d="M22 12l-4.6 4.6a2 2 0 01-2.8 0l-5.2-5.2a2 2 0 010-2.8L14 4"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-highlightHover">Destacar conteúdo</strong><span>Realça o bloco sob o mouse ou o foco para não se perder</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-highlightHover" data-a="toggle" data-id="highlightHover" data-k="sw:highlightHover"></button></div></section><section class="sec sec-comunicacao" aria-labelledby="lu-sec-comunicacao"><h3 class="sec-t" id="lu-sec-comunicacao"><span class="sec-i" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0"></path><path d="M14 10V4a2 2 0 0 0-4 0v2"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg></span>Comunicação</h3><div class="row" data-row="libras"><span class="tile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0"></path><path d="M14 10V4a2 2 0 0 0-4 0v2"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg></span><span class="row-div" aria-hidden="true"></span>
+        <div class="txt"><strong id="lb-libras">Libras</strong><span>Tradutor VLibras (gov.br): clique num texto e um avatar traduz</span></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lb-libras" data-a="toggle" data-id="libras" data-k="sw:libras"></button></div></section>
+</div>
+<div class="p-foot">
+  <button type="button" class="btn ghost" data-a="reset" data-k="reset"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8"></path><path d="M3 3v5h5"></path></svg><span>Restaurar padrão</span></button>
+  <button type="button" class="btn primary" data-a="close" data-k="done"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M8.2 12.2l2.6 2.6 5-5.6"></path></svg><span>Pronto</span></button>
+</div>
+<div class="powered">Acessibilidade por Luumu</div></div><div class="toast" role="status" aria-live="polite"></div><div class="mask mask-top" hidden=""></div><div class="mask mask-bot" hidden=""></div><div class="guide" hidden=""></div><div class="hints" hidden="" aria-hidden="true"></div><div class="hint-bar" hidden="" aria-hidden="true"></div><div class="mag" hidden="" aria-hidden="true"></div><div class="alt-tip" hidden="" aria-hidden="true"></div><button type="button" class="dic" hidden="" tabindex="-1" aria-keyshortcuts="Alt+Shift+F" aria-pressed="false" aria-label="Falar para preencher este campo (Alt+Shift+F)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"></path><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"></path></svg></button><div class="vk" hidden="" role="group" aria-label="Teclado virtual"></div><button type="button" class="vk-open" hidden="" tabindex="-1">⌨ Mostrar teclado</button><div role="dialog" aria-modal="true" aria-labelledby="lu-rv-t" tabindex="-1" class="rv rv-dark" style="--rv-size: 20px;"><div class="rv-bar">
+  <strong class="rv-name"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7v14M16 12h2M16 8h2"></path><path d="M3 18a1 1 0 01-1-1V4a1 1 0 011-1h5a4 4 0 014 4 4 4 0 014-4h5a1 1 0 011 1v13a1 1 0 01-1 1h-6a3 3 0 00-3 3 3 3 0 00-3-3z"></path><path d="M6 12h2M6 8h2"></path></svg><span>Leitura sem distrações</span></strong>
+  <div class="rv-tools">
+    <div class="chips rv-themes" role="radiogroup" aria-label="Cores da leitura"><button type="button" class="chip" role="radio" aria-checked="true" data-r="theme" data-v="dark">Escuro</button><button type="button" class="chip" role="radio" aria-checked="false" data-r="theme" data-v="light">Claro</button><button type="button" class="chip" role="radio" aria-checked="false" data-r="theme" data-v="sepia">Sépia</button></div>
+    <div class="stepper" role="group" aria-label="Tamanho da letra">
+      <button type="button" data-r="size" data-d="-1" aria-label="A− Diminuir a letra">A−</button>
+      <button type="button" data-r="size" data-d="1" aria-label="A+ Aumentar a letra">A+</button>
+    </div>
+    <button type="button" class="chip" data-r="listen">▶ Ouvir</button>
+    <button type="button" class="chip" data-r="stop">■ Parar</button>
+    <button type="button" class="x rv-x" data-r="close" aria-label="Fechar a leitura"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+  </div>
+</div>
+<article class="rv-doc">
+  <h2 class="rv-title" id="lu-rv-t">Bem-vinda, Ana</h2>
+  <p>Esta é uma página de teste usada na auditoria de acessibilidade do plugin da Luumu. Ela reproduz uma plataforma escolar simples, sem erros de acessibilidade conhecidos, para que qualquer problema encontrado seja atribuído ao plugin.</p><h3>Próximas aulas</h3><p class="rv-li">Matemática — frações equivalentes (abrir aula)</p><p class="rv-li">Língua Portuguesa — interpretação de texto (abrir aula)</p><h3>Notas do bimestre</h3><h3>Seu perfil</h3><p>Salvar</p><figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80'%3E%3Crect width='200' height='80' fill='%23F59E0B'/%3E%3Ccircle cx='40' cy='40' r='24' fill='%23DC2626'/%3E%3Crect x='90' y='20' width='90' height='40' fill='%2316A34A'/%3E%3C/svg%3E" alt="Ilustração com um círculo vermelho e um retângulo verde sobre fundo laranja" loading="lazy"><figcaption>Ilustração com um círculo vermelho e um retângulo verde sobre fundo laranja</figcaption></figure><p>Figura de exemplo</p><p>Fim da página de teste.</p>
+</article></div></div></div></body></html>

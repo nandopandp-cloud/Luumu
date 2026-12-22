@@ -594,6 +594,10 @@ export function createPageTools(
     hideMag();
     hideAlt();
   };
+  // Esc fecha o balão sem mexer o mouse nem o foco (WCAG 1.4.13); a tecla segue para o site
+  const onEsc = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && (!mag.hidden || !tip.hidden)) onLeaveDoc();
+  };
 
   let listening = false;
   function listen(on: boolean) {
@@ -604,11 +608,13 @@ export function createPageTools(
       document.addEventListener("mousemove", onMove, { capture: true, passive: true });
       document.addEventListener("focusin", onFocus, true);
       document.documentElement.addEventListener("mouseleave", onLeaveDoc);
+      document.addEventListener("keydown", onEsc, true);
     } else {
       document.removeEventListener("mouseover", onOver, true);
       document.removeEventListener("mousemove", onMove, true);
       document.removeEventListener("focusin", onFocus, true);
       document.documentElement.removeEventListener("mouseleave", onLeaveDoc);
+      document.removeEventListener("keydown", onEsc, true);
     }
   }
 

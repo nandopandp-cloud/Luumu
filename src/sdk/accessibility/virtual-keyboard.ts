@@ -33,7 +33,8 @@ const ROWS: Record<Layer, string[][]> = {
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const NAMES: Record<string, string> = { ",": "vírgula", ".": "ponto", "-": "hífen", " ": "espaço" };
+// o hífen leva o próprio caractere no nome: validadores (AMAWeb) o tratam como texto visível
+const NAMES: Record<string, string> = { ",": "vírgula", ".": "ponto", "-": "hífen (-)", " ": "espaço" };
 
 export interface VirtualKeyboard {
   set(on: boolean): void;
@@ -68,14 +69,16 @@ export function createVirtualKeyboard(root: HTMLElement, deps: { onNoField: (key
   function render() {
     const key = (k: string) => {
       const label = layer === "abc" && upper() ? k.toLocaleUpperCase("pt-BR") : k;
-      return `<button type="button" tabindex="-1" class="vk-k" data-vk="char" data-v="${esc(label)}" aria-label="${esc(NAMES[k] ?? label)}">${esc(label)}</button>`;
+      // letras e números se nomeiam pelo próprio texto; só a pontuação ganha nome falado
+      const name = NAMES[k] ? ` aria-label="${esc(NAMES[k])}"` : "";
+      return `<button type="button" tabindex="-1" class="vk-k" data-vk="char" data-v="${esc(label)}"${name}>${esc(label)}</button>`;
     };
     const rows = ROWS[layer].map((r) => `<div class="vk-row">${r.map(key).join("")}</div>`).join("");
     kb.innerHTML = `${rows}
 <div class="vk-row">
   <button type="button" tabindex="-1" class="vk-k vk-w${upper() ? " on" : ""}" data-vk="shift" aria-pressed="${upper()}" aria-label="${caps ? "Maiúsculas fixas" : "Maiúscula"}">⇧</button>
-  <button type="button" tabindex="-1" class="vk-k vk-w" data-vk="layer" aria-label="${layer === "abc" ? "Símbolos" : "Letras"}">${layer === "abc" ? "#+=" : "abc"}</button>
-  <button type="button" tabindex="-1" class="vk-k vk-space" data-vk="char" data-v=" " aria-label="Espaço">espaço</button>
+  <button type="button" tabindex="-1" class="vk-k vk-w" data-vk="layer" aria-label="${layer === "abc" ? "#+= Símbolos" : "abc Letras"}">${layer === "abc" ? "#+=" : "abc"}</button>
+  <button type="button" tabindex="-1" class="vk-k vk-space" data-vk="char" data-v=" ">espaço</button>
   <button type="button" tabindex="-1" class="vk-k vk-w" data-vk="back" aria-label="Apagar">⌫</button>
   <button type="button" tabindex="-1" class="vk-k vk-w" data-vk="enter" aria-label="Enter">↵</button>
   <button type="button" tabindex="-1" class="vk-k vk-w vk-hide" data-vk="hide" aria-label="Esconder o teclado">✕</button>

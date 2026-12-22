@@ -1226,6 +1226,53 @@ test("leitura sem distrações: só o texto principal, como texto; tema escuro p
   }
 });
 
+test("auditoria 2: balões do ampliador e do texto alternativo fecham com Esc e o mouse pode passar sobre eles (WCAG 1.4.13)", () => {
+  const box = addToPage(`<img id="foto2" src="/f.png" alt="Mapa da Europa">`);
+  try {
+    boot(cfg());
+    click($('[data-a="open"]'));
+    click($('[data-k="sw:magnifier"]'));
+    click($('[data-k="sw:altText"]'));
+    click($('[data-k="close"]'));
+    over(document.getElementById("p1")!);
+    assert.equal(($(".mag") as HTMLElement).hidden, false);
+    // mouse sobre o próprio balão (evento chega ao documento como vindo do widget): continua aberto
+    over(document.querySelector("[data-luumu-ui]") as HTMLElement);
+    assert.equal(($(".mag") as HTMLElement).hidden, false, "alcançável com o mouse");
+    document.dispatchEvent(new (window as any).KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert.equal(($(".mag") as HTMLElement).hidden, true, "Esc dispensa sem mover o mouse");
+    over(document.getElementById("foto2")!);
+    assert.equal(($(".alt-tip") as HTMLElement).hidden, false);
+    document.dispatchEvent(new (window as any).KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert.equal(($(".alt-tip") as HTMLElement).hidden, true);
+    assert.doesNotMatch(shadow().querySelector("style")!.textContent!, /\.mag,\.alt-tip\{[^}]*pointer-events:none/, "o balão recebe o mouse");
+  } finally {
+    box.remove();
+  }
+});
+
+test("auditoria 2: o nome dos botões contém o texto visível (WCAG 2.5.3) no teclado virtual e na leitura", () => {
+  boot(cfg());
+  click($('[data-a="open"]'));
+  click($('[data-k="sw:virtualKeyboard"]'));
+  click($('[data-k="close"]'));
+  // botão com contador: o nome segue a ordem do texto visível (rótulo, depois o número)
+  assert.match($(".lb-main")!.getAttribute("aria-label")!, /^Acessibilidade.*\. 1 ajuste ativo$/);
+  assert.match($(".lb-main")!.textContent!, /\s1$/, "o número não gruda no rótulo (“mover1”)");
+  const named = [...shadow().querySelectorAll<HTMLElement>(".vk button[aria-label]")];
+  const lettersNamed = named.filter((b) => /^[\p{L}\p{N}]+$/u.test(b.textContent!.trim()));
+  assert.equal(lettersNamed.length, 0, "letras, números e “espaço” se nomeiam pelo próprio texto");
+  assert.equal($('.vk [data-v="-"]')!.getAttribute("aria-label"), "hífen (-)");
+  assert.equal($('.vk [data-vk="layer"]')!.getAttribute("aria-label"), "#+= Símbolos");
+  click($('.vk [data-vk="layer"]'));
+  assert.equal($('.vk [data-vk="layer"]')!.getAttribute("aria-label"), "abc Letras");
+  click($('[data-a="open"]'));
+  click($('[data-k="sw:virtualKeyboard"]'));
+  click($('[data-k="act:readerView"]'));
+  for (const b of shadow().querySelectorAll<HTMLElement>('.rv [data-r="size"]')) assert.ok(b.getAttribute("aria-label")!.startsWith(b.textContent!.trim()), b.getAttribute("aria-label")!);
+  $(".rv")!.dispatchEvent(new (window as any).KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+});
+
 test("recursos novos desligados no painel da Luumu não aparecem nem agem", () => {
   const c = normalizeA11yConfig({});
   c.features.keyNav = false;

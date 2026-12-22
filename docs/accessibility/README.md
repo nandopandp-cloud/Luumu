@@ -415,11 +415,15 @@ e `destroy()` devolve a página exatamente como estava. Algumas notas:
 
 ## Auditoria de acessibilidade
 
-`auditoria-plugin-acessibilidade.pdf` (dez/2026) avalia a interface do plugin item a item
-pela ABNT NBR 17225:2025, WCAG 2.2 A/AA e eMAG 3.1, com axe-core, AMAWeb e medições no
-navegador. `auditoria/html/` guarda o HTML renderizado de cada estado (botão, painel,
-convite, navegação por rosto e a página de teste sem o plugin) para rodar AccessMonitor e
-WAVE à mão. O relatório não certifica o site do cliente: conformidade é da página inteira.
+`auditoria-plugin-acessibilidade.pdf` (2ª edição, 10/12/2026) avalia a interface do plugin
+item a item pela ABNT NBR 17225:2025, WCAG 2.2 A/AA e eMAG 3.1, com axe-core (29 estados),
+AMAWeb e medições no navegador. A 2ª edição inclui os 9 recursos novos, as correções da
+segunda rodada (balões do ampliador e do texto alternativo fecham com Esc e aceitam o mouse;
+nome dos botões com o texto visível na ordem) e um balanço dos 25 recursos por necessidade.
+`auditoria/html/` guarda o HTML renderizado de cada estado (botão, painel, convite,
+navegação por rosto, números, atalhos, estrutura, teclado virtual, microfone, leitura e a
+página de teste sem o plugin) para rodar AccessMonitor e WAVE à mão. O relatório não
+certifica o site do cliente: conformidade é da página inteira.
 Ao mudar a interface do widget, confira contraste (texto 4,5:1, controles 3:1), nome
 acessível com o texto visível, foco e teclado, e refaça a auditoria antes de citar o relatório.
 

@@ -40,6 +40,27 @@ html.lu-a11y-hc :is(a[href],a[href] *,[role="link"],[role="link"] *):not([data-l
 html.lu-a11y-hc ::placeholder{color:#D1D5DB!important;opacity:1!important}
 html.lu-a11y-hc :focus-visible:not([data-luumu-ui]):not([data-luumu-ui] *){outline:3px solid #FFF333!important;outline-offset:2px!important}
 html.lu-a11y-dark :is(img,video,canvas,iframe,embed,object,[style*="background-image"]),html.lu-a11y-dark [data-luumu-ui]{filter:invert(1) hue-rotate(180deg)!important}
+html.lu-a11y-dim,html.lu-a11y-dim body{background:#1C1D22!important;color:#E6E3DC!important}
+html.lu-a11y-dim body *:not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){background-color:transparent!important;color:#E6E3DC!important;border-color:#3A3C44!important;text-shadow:none!important;box-shadow:none!important}
+html.lu-a11y-dim :is(h1,h2,h3,h4,h5,h6,[role=heading]):not([data-luumu-ui]):not([data-luumu-ui] *){color:#F5F2EA!important}
+html.lu-a11y-dim :is(a[href],a[href] *,[role=link],[role=link] *):not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){color:#9CC2FF!important}
+html.lu-a11y-dim :is(input,textarea,select,button,[role=button],dialog,[role=dialog],[role=menu],[role=listbox]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#26282E!important}
+html.lu-a11y-dim :is(header,nav,footer,aside,[role=banner],[role=navigation]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#1C1D22!important}
+html.lu-a11y-dim ::placeholder{color:#E6E3DC!important;opacity:.7!important}
+
+html.lu-a11y-night,html.lu-a11y-night body{background:#0A0A0A!important;color:#D9C8A9!important}
+html.lu-a11y-night body *:not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){background-color:transparent!important;color:#D9C8A9!important;border-color:#2E2A22!important;text-shadow:none!important;box-shadow:none!important}
+html.lu-a11y-night :is(h1,h2,h3,h4,h5,h6,[role=heading]):not([data-luumu-ui]):not([data-luumu-ui] *){color:#EADBBE!important}
+html.lu-a11y-night :is(a[href],a[href] *,[role=link],[role=link] *):not([data-luumu-ui]):not([data-luumu-ui] *):not(img):not(video):not(canvas):not(iframe):not(svg):not(svg *):not(picture):not(object):not(embed){color:#F0B969!important}
+html.lu-a11y-night :is(input,textarea,select,button,[role=button],dialog,[role=dialog],[role=menu],[role=listbox]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#15130F!important}
+html.lu-a11y-night :is(header,nav,footer,aside,[role=banner],[role=navigation]):not([data-luumu-ui]):not([data-luumu-ui] *){background-color:#0A0A0A!important}
+html.lu-a11y-night ::placeholder{color:#D9C8A9!important;opacity:.7!important}
+html.lu-a11y-night :is(img,video,picture):not([data-luumu-ui]):not([data-luumu-ui] *){filter:brightness(.82)!important}
+/* destacar conteúdo (page-tools.ts): sombra em vez de fundo, para não mexer no contraste do texto */
+html.lu-a11y-hover .lu-a11y-hl:not([data-luumu-ui]):not([data-luumu-ui] *){outline:3px solid #4F46E5!important;outline-offset:3px!important;box-shadow:0 0 0 7px #4F46E533!important;border-radius:4px}
+/* navegação por atalhos: onde o estudante chegou pisca por um instante */
+.lu-a11y-flash:not([data-luumu-ui]):not([data-luumu-ui] *){outline:4px solid #4F46E5!important;outline-offset:4px!important;box-shadow:0 0 0 10px #4F46E540!important;border-radius:4px}
+.lu-a11y-alt:not([data-luumu-ui]):not([data-luumu-ui] *){outline:3px dashed #4F46E5!important;outline-offset:3px!important}
 html.lu-a11y-picking .lu-a11y-pick{outline:3px dashed #4F46E5!important;outline-offset:4px!important;border-radius:4px;cursor:pointer!important;background-color:#4F46E514!important}
 </style></head>
 <body>
@@ -231,7 +252,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 /* ---------- modais (convite e navegação por rosto) ---------- */
 .mwrap{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:2147483006;padding:16px;animation:lu-fade .2s ease-out}
 .modal{position:relative;background:var(--bg);color:var(--fg);border-radius:28px;max-width:540px;width:100%;padding:36px 32px 28px;box-shadow:var(--shadow);text-align:center;max-height:calc(100vh - 32px);overflow:auto;animation:lu-pop .28s cubic-bezier(.16,1,.3,1)}
-.modal .x{position:absolute;top:16px;right:16px}
+.modal .x{position:absolute;top:10px;right:10px;min-width:36px;min-height:36px;display:grid;place-items:center;border-radius:10px}
 .m-icon{width:112px;height:112px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;margin:4px auto 20px;box-shadow:0 0 0 14px var(--acc-soft)}
 .m-title{font-size:27px;font-weight:800;margin:0 0 8px;letter-spacing:-.01em;line-height:1.2}
 .m-text{color:var(--mut);font-size:16.5px;margin:0 auto 22px;max-width:440px}
@@ -305,6 +326,88 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 .fn-cam .dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
 .fn-cam .fn-bar button{padding:6px 10px;border-radius:9px;background:var(--tile);font-weight:800;font-size:12.5px}
 
+/* ---------- linhas de ação do painel (abrem uma janela) ---------- */
+.act{flex:none;min-height:36px;padding:0 14px;border-radius:10px;border:1.5px solid var(--ctl-line);background:var(--sheet);color:var(--ink);font-weight:800;font-size:13.5px}
+.act:hover{border-color:var(--acc)}
+
+/* ---------- janelas de ferramenta (atalhos e estrutura da página) ---------- */
+.modal.tool{text-align:left;max-width:560px;padding:30px 28px 24px}
+.modal.tool .m-title{padding-right:44px}
+.modal.tool .m-text{margin:0 0 16px;max-width:none}
+.tool-x,.rv-x{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:inherit;border:1.5px solid var(--ctl-line)}
+.tool-x:hover,.rv-x:hover{border-color:var(--acc)}
+.keys{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px}
+.keys li{display:flex;align-items:center;gap:14px;font-size:15.5px}
+kbd{min-width:44px;padding:5px 10px;border-radius:9px;border:1.5px solid var(--ctl-line);border-bottom-width:3px;background:var(--tile);font:800 14px/1.2 inherit;text-align:center;white-space:nowrap}
+.st-tabs{padding-left:0;margin:0 0 12px}
+.st-tabs .chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.st-list{list-style:none;margin:0;padding:0;max-height:min(56vh,520px);overflow:auto;border:1px solid var(--line);border-radius:14px}
+.st-list li + li{border-top:1px solid var(--line)}
+.st-list button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;font-size:15px;line-height:1.35}
+.st-list button:hover{background:var(--acc-soft)}
+.st-b{flex:none;min-width:30px;padding:2px 6px;border-radius:7px;background:var(--acc-soft);color:var(--acc);font-size:12px;font-weight:800;text-align:center}
+.root.dark .st-b{background:var(--tile)}
+
+/* ---------- falar e preencher: microfone junto do campo em foco ---------- */
+.dic{position:fixed;z-index:2147482995;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--acc-ink);box-shadow:0 0 0 2px #fff,0 6px 16px rgba(15,23,42,.3)}
+.dic:hover{filter:brightness(1.08)}
+.dic.rec{background:#B91C1C;color:#fff;animation:lu-pulse 1.2s ease-in-out infinite}
+.dic-dot{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #B91C1C}
+@keyframes lu-pulse{50%{box-shadow:0 0 0 2px #fff,0 0 0 9px rgba(185,28,28,.28)}}
+
+/* ---------- teclado virtual ---------- */
+.vk{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(860px,100vw);z-index:2147483004;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(15,23,42,.25);padding:10px 10px 14px;display:flex;flex-direction:column;gap:6px;-webkit-user-select:none;user-select:none}
+.vk-row{display:flex;gap:6px;justify-content:center}
+.vk-k{flex:1 1 0;min-width:0;max-width:72px;height:46px;border-radius:10px;border:1.5px solid var(--ctl-line);border-bottom-width:3px;background:var(--card);font-size:18px;font-weight:700;display:grid;place-items:center;color:var(--fg)}
+.vk-k:hover{border-color:var(--acc);background:var(--acc-soft)}
+.vk-k:active{transform:translateY(1px)}
+.vk-w{max-width:96px;font-size:16px}
+.vk-w.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.vk-space{flex:4 1 0;max-width:none;font-size:15px}
+.vk-hide{color:var(--mut)}
+@media (max-width:520px){.vk-k{height:40px;font-size:16px}.vk-row{gap:4px}.vk{padding:8px 6px 10px}}
+
+.vk-open{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483004;padding:10px 18px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:15px;box-shadow:0 0 0 2px #fff,0 8px 22px rgba(15,23,42,.3)}
+
+/* ---------- números nos itens (navegação por teclado) ----------
+   Amarelo e preto: legível sobre qualquer fundo do site (≥ 15:1). */
+.hints{position:fixed;inset:0;z-index:2147482993;pointer-events:none}
+.hint{position:absolute;min-width:17px;height:17px;padding:0 4px;border-radius:5px;background:#FFE14D;color:#111;border:1.5px solid #111;font:800 11px/14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.hint.match{background:#111;color:#FFE14D;border-color:#FFE14D}
+.hint.exact{background:#15803D;color:#fff;border-color:#fff;transform:scale(1.2)}
+.hint.dim{background:#E5E7EB;color:#374151;border-color:#6B7280;box-shadow:none}
+.hint-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483003;padding:10px 18px;border-radius:14px;background:#111827;color:#fff;font-size:15px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.hint-bar strong{color:#FFE14D;font-size:18px}
+
+/* ---------- ampliador de texto e texto alternativo ---------- */
+.mag,.alt-tip{position:fixed;left:0;top:0;z-index:2147482992;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.35)}
+.mag{max-width:min(680px,calc(100vw - 16px));padding:14px 18px;background:#111827;color:#fff;font-size:30px;line-height:1.3;font-weight:600;border:3px solid var(--acc)}
+.alt-tip{max-width:min(420px,calc(100vw - 16px));padding:10px 14px;background:#FFFBEB;color:#422006;font-size:16px;line-height:1.35;font-weight:600;border:2px solid #B45309}
+
+/* ---------- leitura sem distrações ---------- */
+.rv{position:fixed;inset:0;z-index:2147483005;overflow:auto;--rv-bg:#16171B;--rv-fg:#E6E3DC;--rv-mut:#A8A49B;--rv-line:#33353C;--rv-bar:#1E2025;background:var(--rv-bg);color:var(--rv-fg);animation:lu-fade .2s ease-out}
+.rv-light{--rv-bg:#FFFFFF;--rv-fg:#1F2328;--rv-mut:#5B6270;--rv-line:#E3E5EA;--rv-bar:#F6F7F9}
+.rv-sepia{--rv-bg:#F6EEDC;--rv-fg:#3B2F22;--rv-mut:#6E5D48;--rv-line:#E2D5BA;--rv-bar:#EFE4CC}
+.rv:focus{outline:none}
+.rv-bar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 20px;background:var(--rv-bar);border-bottom:1px solid var(--rv-line)}
+.rv-name{display:flex;align-items:center;gap:10px;font-size:16px}
+.rv-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rv .chips{width:auto;margin:0;padding:0}
+.rv .chip,.rv .stepper button,.rv-x{background:transparent;color:var(--rv-fg);border-color:var(--rv-line)}
+.rv .chip[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.rv-doc{max-width:70ch;margin:0 auto;padding:36px 22px 80px;font-size:var(--rv-size,20px);line-height:1.7}
+.rv-doc p,.rv-doc blockquote,.rv-doc pre,.rv-doc figure{margin:0 0 1.1em}
+.rv-doc .rv-li{padding-left:1.2em;position:relative}
+.rv-doc .rv-li::before{content:"•";position:absolute;left:0}
+.rv-doc :is(h2,h3,h4,h5,h6){line-height:1.3;margin:1.5em 0 .6em}
+.rv-doc .rv-title{font-size:1.6em;margin-top:0}
+.rv-doc blockquote{border-left:4px solid var(--rv-line);padding-left:1em;color:var(--rv-mut)}
+.rv-doc pre{white-space:pre-wrap;font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;background:var(--rv-bar);padding:12px;border-radius:10px}
+.rv-doc img{max-width:100%;height:auto;border-radius:10px}
+.rv-doc figcaption{font-size:.8em;color:var(--rv-mut);margin-top:6px}
+.rv-empty{color:var(--rv-mut)}
+.root.legible .rv-doc{font-family:"Atkinson Hyperlegible", Verdana, Tahoma, sans-serif}
+
 @keyframes lu-fade{from{opacity:0}}
 @keyframes lu-pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
 @keyframes lu-spin{to{transform:rotate(360deg)}}
@@ -321,15 +424,15 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7.5V5.5A2.5 2.5 0 0 1 5.5 3h2M16.5 3h2A2.5 2.5 0 0 1 21 5.5v2M21 16.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M7.5 21h-2A2.5 2.5 0 0 1 3 18.5v-2"></path><circle cx="12" cy="12.6" r="5.4"></circle><path d="M7.4 10.6c1.6-.2 2.9-1.2 3.4-2.6.9 1.1 2.6 1.8 4.4 1.6.5 0 1-.1 1.4-.3"></path><path d="M10.1 12.6h.01M13.9 12.6h.01"></path><path d="M10.4 14.9a2.3 2.3 0 0 0 3.2 0"></path></svg><span class="lb-label" aria-hidden="true">Navegação por rosto</span></button></div></div>
       <button type="button" class="lb lb-main" data-a="open" aria-haspopup="dialog" aria-expanded="false" aria-label="Acessibilidade. Arraste para mover" aria-describedby="lu-lb-hint" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="4.4" r="2.1" fill="currentColor" stroke="none"></circle><path d="M4.6 8.7h14.8M12 8.7v5.3M12 14l-3.4 6.6M12 14l3.4 6.6"></path></svg><span class="lb-label" aria-hidden="true">Acessibilidade <small>Arraste para mover</small></span></button>
-    </div><span class="sr" id="lu-lb-hint">Para mover o botão, arraste ou use Shift e as setas.</span></div><div class="scrim"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="lu-a11y-title" tabindex="-1"></div><div class="toast" role="status" aria-live="polite"></div><div class="mask mask-top" hidden=""></div><div class="mask mask-bot" hidden=""></div><div class="guide" hidden=""></div><div class="mwrap">
+    </div><span class="sr" id="lu-lb-hint">Para mover o botão, arraste ou use Shift e as setas.</span></div><div class="scrim"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="lu-a11y-title" tabindex="-1"></div><div class="toast" role="status" aria-live="polite"></div><div class="mask mask-top" hidden=""></div><div class="mask mask-bot" hidden=""></div><div class="guide" hidden=""></div><div class="hints" hidden="" aria-hidden="true"></div><div class="hint-bar" hidden="" aria-hidden="true"></div><div class="mag" hidden="" aria-hidden="true"></div><div class="alt-tip" hidden="" aria-hidden="true"></div><button type="button" class="dic" hidden="" tabindex="-1" aria-keyshortcuts="Alt+Shift+F" aria-pressed="false" aria-label="Falar para preencher este campo (Alt+Shift+F)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"></path><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"></path></svg></button><div class="vk" hidden="" role="group" aria-label="Teclado virtual"></div><button type="button" class="vk-open" hidden="" tabindex="-1">⌨ Mostrar teclado</button><div class="mwrap">
 <div class="nudge" role="dialog" aria-modal="true" aria-labelledby="lu-n-t" aria-describedby="lu-n-d" tabindex="-1">
   <button type="button" class="n-x" data-n="dismiss" aria-label="Fechar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
-  <div class="n-art"><img src="http://localhost:4789/a11y/convite-estudante.png" alt="" decoding="async"></div>
+  <div class="n-art"><img src="http://localhost:4790/a11y/convite-estudante.png" alt="" decoding="async"></div>
   <div class="n-body">
     <h2 class="n-title" id="lu-n-t">Uma experiência mais personalizada para você!</h2>
     <span class="n-bar" aria-hidden="true"></span>
     <p class="n-text" id="lu-n-d">Identificamos que existem recursos de acessibilidade que podem tornar sua navegação <strong>mais confortável e alinhada às suas necessidades.</strong></p>
-    <ul class="n-cards" aria-label="Recursos que serão ativados"><li class="n-card on" data-id="foco" title="Bloqueia as animações e ativa a máscara e o guia de leitura."><span class="n-ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span><strong>Mais foco</strong></li><li class="n-card on" data-id="leitura" title="Fonte legível, texto maior e mais espaço entre letras e linhas."><span class="n-ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span><strong>Mais conforto na leitura</strong></li><li class="n-card on" data-id="ritmo" title="Ativa a navegação por teclado, o cursor grande e destaca os links."><span class="n-ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"></path><circle cx="16" cy="6" r="2.4"></circle><circle cx="10" cy="12" r="2.4"></circle><circle cx="18" cy="18" r="2.4"></circle></svg></span><strong>Uma navegação no seu ritmo</strong></li></ul>
+    <ul class="n-cards" aria-label="Recursos que serão ativados"><li class="n-card on" data-id="foco" title="Bloqueia as animações, ativa a máscara e o guia de leitura e destaca o conteúdo sob o mouse."><span class="n-ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span><strong>Mais foco</strong></li><li class="n-card on" data-id="leitura" title="Fonte legível, texto maior e mais espaço entre letras e linhas."><span class="n-ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span><strong>Mais conforto na leitura</strong></li><li class="n-card on" data-id="ritmo" title="Ativa a navegação por teclado, o cursor grande, destaca os links e permite preencher campos falando."><span class="n-ck" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"></path><circle cx="16" cy="6" r="2.4"></circle><circle cx="10" cy="12" r="2.4"></circle><circle cx="18" cy="18" r="2.4"></circle></svg></span><strong>Uma navegação no seu ritmo</strong></li></ul>
   </div>
   <div class="n-actions">
     <button type="button" class="n-btn ghost" data-n="dismiss">Agora não</button>

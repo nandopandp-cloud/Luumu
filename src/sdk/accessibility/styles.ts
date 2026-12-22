@@ -168,7 +168,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 /* ---------- modais (convite e navegação por rosto) ---------- */
 .mwrap{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:${Z + 6};padding:16px;animation:lu-fade .2s ease-out}
 .modal{position:relative;background:var(--bg);color:var(--fg);border-radius:28px;max-width:540px;width:100%;padding:36px 32px 28px;box-shadow:var(--shadow);text-align:center;max-height:calc(100vh - 32px);overflow:auto;animation:lu-pop .28s cubic-bezier(.16,1,.3,1)}
-.modal .x{position:absolute;top:16px;right:16px}
+.modal .x{position:absolute;top:10px;right:10px;min-width:36px;min-height:36px;display:grid;place-items:center;border-radius:10px}
 .m-icon{width:112px;height:112px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;margin:4px auto 20px;box-shadow:0 0 0 14px var(--acc-soft)}
 .m-title{font-size:27px;font-weight:800;margin:0 0 8px;letter-spacing:-.01em;line-height:1.2}
 .m-text{color:var(--mut);font-size:16.5px;margin:0 auto 22px;max-width:440px}
@@ -291,12 +291,12 @@ kbd{min-width:44px;padding:5px 10px;border-radius:9px;border:1.5px solid var(--c
 .hint{position:absolute;min-width:17px;height:17px;padding:0 4px;border-radius:5px;background:#FFE14D;color:#111;border:1.5px solid #111;font:800 11px/14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .hint.match{background:#111;color:#FFE14D;border-color:#FFE14D}
 .hint.exact{background:#15803D;color:#fff;border-color:#fff;transform:scale(1.2)}
-.hint.dim{opacity:.35}
+.hint.dim{background:#E5E7EB;color:#374151;border-color:#6B7280;box-shadow:none}
 .hint-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:${Z + 3};padding:10px 18px;border-radius:14px;background:#111827;color:#fff;font-size:15px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,.3)}
 .hint-bar strong{color:#FFE14D;font-size:18px}
 
 /* ---------- ampliador de texto e texto alternativo ---------- */
-.mag,.alt-tip{position:fixed;left:0;top:0;z-index:${Z - 8};pointer-events:none;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.35)}
+.mag,.alt-tip{position:fixed;left:0;top:0;z-index:${Z - 8};border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.35)}
 .mag{max-width:min(680px,calc(100vw - 16px));padding:14px 18px;background:#111827;color:#fff;font-size:30px;line-height:1.3;font-weight:600;border:3px solid var(--acc)}
 .alt-tip{max-width:min(420px,calc(100vw - 16px));padding:10px 14px;background:#FFFBEB;color:#422006;font-size:16px;line-height:1.35;font-weight:600;border:2px solid #B45309}
 
